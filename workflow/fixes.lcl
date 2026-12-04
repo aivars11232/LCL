@@ -1,0 +1,42 @@
+LCL:
+    VERSION: "0.1.0"
+
+SPECIFICATION:
+    ID: workflow.fixes
+    NAME: "Workflow rules: Fixes"
+    VERSION: "1.0.0"
+    KIND: kind.library
+    DESCRIPTION: "Planned additions to the general AI build workflow, listed on 2026-11-26. Status: planned, not adopted. A rule here takes effect only when a project adopts it in its own rules and records the ruling in its decisions log. Each rule is a kind.term: its MEANING is the rule, its DESCRIPTION gives the reason and how adoption is checked."
+
+COMMENT:
+    CONTENT: "Fixes: 5 rules, FIX-01 to FIX-05. Import with IMPORT and a NAMESPACE of your choice, then refer to a rule as REF(<namespace>.fixes.<rule>)."
+
+DEFINE:
+    ID: fixes.regression_test_per_fix
+    KIND: kind.term
+    MEANING: "Reproduce the bug first, then add a test that fails before the fix and passes after it. The test stays in the project permanently."
+    DESCRIPTION: "FIX-01. Why: Without it the same bug can come back unnoticed after a later change. Check (automatic): The fix commit adds or changes a test, and the before and after test results are attached as evidence. Adopt first."
+
+DEFINE:
+    ID: fixes.severity_levels
+    KIND: kind.term
+    MEANING: "Every bug gets a severity: crash, data loss and security block a release; cosmetic bugs do not."
+    DESCRIPTION: "FIX-02. Why: Decides what is fixed first and what may wait without arguing each case again. Check (manual): Each open bug in the bug list carries one severity label."
+
+DEFINE:
+    ID: fixes.root_cause_note
+    KIND: kind.term
+    MEANING: "Each fix records in a short note why the bug happened, not only what changed."
+    DESCRIPTION: "FIX-03. Why: A cause that is written down can be checked for elsewhere; a symptom fix tends to come back. Check (manual): The fix commit message or bug entry contains a cause line."
+
+DEFINE:
+    ID: fixes.bug_report_template
+    KIND: kind.term
+    MEANING: "Every bug report, mine or a user's, gives the steps, the expected result, the actual result, a screenshot or recording, and the system information."
+    DESCRIPTION: "FIX-04. Why: An AI given all five can fix reliably with a plain prompt; without them even LCL cannot save the fix. Check (manual): The template exists in the project and every new bug entry fills all five fields."
+
+DEFINE:
+    ID: fixes.rollback_plan
+    KIND: kind.term
+    MEANING: "Every release has written steps to return users to the previous version quickly."
+    DESCRIPTION: "FIX-05. Why: A bad release must be undoable in minutes, not fixed under pressure. Check (manual): The release checklist links the rollback steps, and they were tried once on a fresh copy."

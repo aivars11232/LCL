@@ -1,0 +1,48 @@
+LCL:
+    VERSION: "0.1.0"
+
+SPECIFICATION:
+    ID: workflow.readability
+    NAME: "Workflow rules: Human code readability"
+    VERSION: "1.0.0"
+    KIND: kind.library
+    DESCRIPTION: "Planned additions to the general AI build workflow, listed on 2026-11-26. Status: planned, not adopted. A rule here takes effect only when a project adopts it in its own rules and records the ruling in its decisions log. Each rule is a kind.term: its MEANING is the rule, its DESCRIPTION gives the reason and how adoption is checked."
+
+COMMENT:
+    CONTENT: "Human code readability: 6 rules, READ-01 to READ-06. Import with IMPORT and a NAMESPACE of your choice, then refer to a rule as REF(<namespace>.readability.<rule>)."
+
+DEFINE:
+    ID: readability.linter_as_well_as_formatter
+    KIND: kind.term
+    MEANING: "A linter runs alongside the formatter, and its warnings count as errors."
+    DESCRIPTION: "READ-01. Why: A formatter fixes layout only; a linter catches unclear and risky code. Check (automatic): The project check command fails on any linter warning."
+
+DEFINE:
+    ID: readability.naming_rules_and_fixed_folder_structure
+    KIND: kind.term
+    MEANING: "Names follow written rules and every kind of file has a fixed place."
+    DESCRIPTION: "READ-02. Why: A newcomer can guess where something is and what it is called. Check (manual): The contributing guide states the naming rules and the folder layout."
+
+DEFINE:
+    ID: readability.interface_documentation
+    KIND: kind.term
+    MEANING: "Each public interface has a short description of its inputs, outputs and errors."
+    DESCRIPTION: "READ-03. Why: People can use a part without reading all of its code. Check (manual): Every public interface has a doc comment; the linter checks this where the language allows."
+
+DEFINE:
+    ID: readability.glossary_of_project_terms
+    KIND: kind.term
+    MEANING: "The project keeps a glossary of its own names and terms."
+    DESCRIPTION: "READ-04. Why: Newcomers do not know the project's own words. Check (manual): The glossary file exists and every new project term is added in the same change."
+
+DEFINE:
+    ID: readability.dead_and_duplicated_code_checks
+    KIND: kind.term
+    MEANING: "Automatic checks find unused code and copied code."
+    DESCRIPTION: "READ-05. Why: AI-written code tends to leave both behind. Check (automatic): Dead-code and duplicate-code checks run in the project check command."
+
+DEFINE:
+    ID: readability.occasional_human_review
+    KIND: kind.term
+    MEANING: "A human developer reviews part of the code from time to time."
+    DESCRIPTION: "READ-06. Why: The only real test of whether code is readable to humans, and an independent check that AI review cannot give. Check (manual): Before each release, at least one human review is recorded in the decisions log. Adopt first."

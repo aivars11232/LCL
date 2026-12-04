@@ -1,0 +1,36 @@
+LCL:
+    VERSION: "0.1.0"
+
+SPECIFICATION:
+    ID: workflow.testing
+    NAME: "Workflow rules: Testing"
+    VERSION: "1.0.0"
+    KIND: kind.library
+    DESCRIPTION: "Planned additions to the general AI build workflow, listed on 2026-11-26. Status: planned, not adopted. A rule here takes effect only when a project adopts it in its own rules and records the ruling in its decisions log. Each rule is a kind.term: its MEANING is the rule, its DESCRIPTION gives the reason and how adoption is checked."
+
+COMMENT:
+    CONTENT: "Testing: 4 rules, TEST-01 to TEST-04. Import with IMPORT and a NAMESPACE of your choice, then refer to a rule as REF(<namespace>.testing.<rule>)."
+
+DEFINE:
+    ID: testing.tests_written_from_targets_first
+    KIND: kind.term
+    MEANING: "Tests are written from the numeric targets in the definition of done before the code is written."
+    DESCRIPTION: "TEST-01. Why: Tests written after the code tend to repeat what the code does rather than what it should do. Check (manual): Test commits for a step come before its code commits in the history."
+
+DEFINE:
+    ID: testing.ci_on_every_push
+    KIND: kind.term
+    MEANING: "CI runs the single project check command on every push."
+    DESCRIPTION: "TEST-02. Why: Nothing broken reaches the main branch unnoticed. Check (automatic): The CI configuration calls the project check command and a failed run blocks merging."
+
+DEFINE:
+    ID: testing.measured_performance_targets
+    KIND: kind.term
+    MEANING: "Performance targets are measured automatically, not only written down."
+    DESCRIPTION: "TEST-03. Why: A target nobody measures is a wish. Check (automatic): A benchmark in the check command compares speed and memory with the targets."
+
+DEFINE:
+    ID: testing.basic_accessibility_checks
+    KIND: kind.term
+    MEANING: "The interface works by keyboard, at larger scaling and with enough contrast."
+    DESCRIPTION: "TEST-04. Why: Some users cannot use a mouse or small text, and these problems are cheap to fix early. Check (manual): The release checklist includes a keyboard, scaling and contrast pass."

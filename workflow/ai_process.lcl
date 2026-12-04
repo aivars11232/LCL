@@ -1,0 +1,30 @@
+LCL:
+    VERSION: "0.1.0"
+
+SPECIFICATION:
+    ID: workflow.ai_process
+    NAME: "Workflow rules: AI process"
+    VERSION: "1.0.0"
+    KIND: kind.library
+    DESCRIPTION: "Planned additions to the general AI build workflow, listed on 2026-11-26. Status: planned, not adopted. A rule here takes effect only when a project adopts it in its own rules and records the ruling in its decisions log. Each rule is a kind.term: its MEANING is the rule, its DESCRIPTION gives the reason and how adoption is checked."
+
+COMMENT:
+    CONTENT: "AI process: 3 rules, AI-01 to AI-03. Import with IMPORT and a NAMESPACE of your choice, then refer to a rule as REF(<namespace>.ai_process.<rule>)."
+
+DEFINE:
+    ID: ai_process.cross_vendor_review
+    KIND: kind.term
+    MEANING: "Review always uses a different AI vendor than the one that wrote the code."
+    DESCRIPTION: "AI-01. Why: Two models from different vendors are less likely to share the same blind spot. Check (manual): Each review record names the reviewing model and the authoring model, and they differ in vendor."
+
+DEFINE:
+    ID: ai_process.model_provenance
+    KIND: kind.term
+    MEANING: "Each change records which model made it."
+    DESCRIPTION: "AI-02. Why: Shows a pattern if one model keeps making a certain kind of mistake. Check (automatic): Every commit carries a trailer naming the model."
+
+DEFINE:
+    ID: ai_process.quota_and_credit_tracking
+    KIND: kind.term
+    MEANING: "Quota and credit use is tracked per step."
+    DESCRIPTION: "AI-03. Why: Shows which steps are expensive, and whether LCL actually saves quota as intended. Check (manual): Each step close records its quota or credit use in the handoff file."

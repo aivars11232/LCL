@@ -1,0 +1,80 @@
+LCL:
+    VERSION: "0.1.0"
+
+SPECIFICATION:
+    ID: workflow.rule_selection
+    NAME: "Workflow master rule: how rule sets are selected for a task"
+    VERSION: "1.1.0"
+    KIND: kind.library
+    AUTHORITY: 700
+    DESCRIPTION: "The master rule for the workflow rule folder. It decides which rule sets apply to a task: always-on sets apply to every task, the other sets apply when their written trigger matches, the agent declares its selection in the plan for approval, and triggered sets are loaded only after that approval. Authority 700 places it above the rule sets it selects, which declare the default 500. Status: planned, not adopted."
+
+COMMENT:
+    CONTENT: "Selection is by written trigger, never by the agent's judgement of what is convenient. Tool note: LCL has WHEN for conditions, but the current lcl does not evaluate WHEN on rule clauses (users manual, chapter 12.3), so these triggers are terms the AI must honour, not conditions the engine enforces."
+
+DEFINE:
+    ID: selection.master_rule
+    KIND: kind.term
+    MEANING: "For every task, apply all always-on rule sets, plus every rule set whose trigger matches the task. Never select rule sets by judgement alone."
+    DESCRIPTION: "SEL-01. Why: an agent choosing rules by judgement drops them where they are inconvenient, which is often where they matter most. Check (manual): the plan lists the selected rule sets with the trigger of each."
+
+DEFINE:
+    ID: selection.always_on
+    KIND: kind.constant
+    TYPE: LIST[STRING]
+    VALUE: ["project core rules", "workflow.security", "workflow.ai_process"]
+    DESCRIPTION: "SEL-02. Rule sets that apply to every task with no trigger: the project's own core rules (evidence, scope, one commit per piece), security, and AI process."
+
+DEFINE:
+    ID: selection.trigger_fixes
+    KIND: kind.term
+    MEANING: "workflow.fixes applies when the task fixes a bug, a failing check or a reported issue."
+    DESCRIPTION: "SEL-03. Trigger for the fixes rule set."
+
+DEFINE:
+    ID: selection.trigger_testing
+    KIND: kind.term
+    MEANING: "workflow.testing applies when the task adds or changes code, tests, the check command or CI."
+    DESCRIPTION: "SEL-04. Trigger for the testing rule set."
+
+DEFINE:
+    ID: selection.trigger_readability
+    KIND: kind.term
+    MEANING: "workflow.readability applies when the task adds or changes code, interfaces, folder structure or project terms."
+    DESCRIPTION: "SEL-05. Trigger for the readability rule set."
+
+DEFINE:
+    ID: selection.trigger_release
+    KIND: kind.term
+    MEANING: "workflow.release applies when the task is a release step, or changes packaging, versions, the changelog, licences or install, update and uninstall steps."
+    DESCRIPTION: "SEL-06. Trigger for the release rule set."
+
+DEFINE:
+    ID: selection.trigger_community
+    KIND: kind.term
+    MEANING: "workflow.community applies when the task touches public project files, issues or labels, or anything that collects or sends user data."
+    DESCRIPTION: "SEL-07. Trigger for the community rule set."
+
+DEFINE:
+    ID: selection.declare_in_plan
+    KIND: kind.term
+    MEANING: "Before any work, the plan lists every rule set that applies and, for each triggered set, the trigger that matched. The owner approves that list together with the plan."
+    DESCRIPTION: "SEL-08. Why: an undeclared selection cannot be checked afterwards. Check (manual): the approved plan contains the list."
+
+DEFINE:
+    ID: selection.when_in_doubt
+    KIND: kind.term
+    MEANING: "When it is unclear whether a trigger matches, the rule set applies, and the plan says so."
+    DESCRIPTION: "SEL-09. Why: a wrongly applied rule costs a little time; a wrongly skipped one can cost a release."
+
+DEFINE:
+    ID: selection.no_silent_drop
+    KIND: kind.term
+    MEANING: "A selected rule set cannot be dropped during the task. Dropping one needs the owner's ruling, recorded in the decisions log."
+    DESCRIPTION: "SEL-10. Why: stops rules disappearing mid-task when they become inconvenient. Check (manual): the completion report lists the same rule sets as the approved plan, or names the logged ruling."
+
+DEFINE:
+    ID: selection.staged_loading
+    KIND: kind.term
+    MEANING: "At the start of a task the agent receives only this master rule and the always-on rule sets. Triggered rule sets are loaded only after the owner approves the plan that lists them."
+    DESCRIPTION: "SEL-11. Why: handing over every rule set at the start puts the full list in the agent's context and removes the benefit of selection; a shorter list is followed more reliably. Check (manual): the session start contains only this file and the always-on sets, and each triggered set is added after the approved plan names it."

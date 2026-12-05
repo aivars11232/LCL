@@ -62,7 +62,10 @@ class AppContainer(context: Context) {
         )
     /** Projects on this phone: app-private files, never cache. */
     val localProjects = LocalProjects(java.io.File(context.filesDir, "local-projects"))
-    val workspace = WorkspaceController(connection, scope, local = localProjects)
+    val workspace =
+        WorkspaceController(connection, scope, local = localProjects) { path ->
+            context.assets.open("manual/$path").bufferedReader().use { it.readText() }
+        }
     /** The pairing attempt, which outlives the Pair screen. */
     val pairing = PairingController(connection, scope)
 

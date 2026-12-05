@@ -1,0 +1,8 @@
+LCL:
+    VERSION: "0.3.0"
+
+SPECIFICATION:
+    ID: specification.usage
+    NAME:
+    VERSION:
+    KIND: kind.part.description

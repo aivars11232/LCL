@@ -4,24 +4,61 @@ import io.lcl.workspace.workspace.LclNames
 
 /** Source paths within the packaged manual. The starter selection runs without seed data files. */
 object BundledSamples {
-    val projectFiles =
-        listOf(
-            "examples/01/double.lcl",
-            "examples/02/hello.lcl",
-            "examples/05/equality.lcl",
-            "examples/06/expressions.lcl",
-            "examples/08/shop.lcl",
-            "examples/09/test_double.lcl",
-            "examples/10/squares.lcl",
-            "workflow/rule_selection.lcl",
-            "workflow/security.lcl",
-            "workflow/ai_process.lcl",
-            "workflow/fixes.lcl",
-            "workflow/testing.lcl",
-            "workflow/readability.lcl",
-            "workflow/release.lcl",
-            "workflow/community.lcl",
+    data class Group(val name: String, val paths: List<String>)
+
+    val templates =
+        Group(
+            "Templates",
+            listOf(
+                    "description",
+                    "context",
+                    "definitions",
+                    "rules",
+                    "contracts",
+                    "bindings",
+                    "usage",
+                    "stop_conditions",
+                    "task",
+                    "checks",
+                    "data",
+                    "output",
+                )
+                .map { "templates/$it.lcl" },
         )
+    val rules =
+        Group(
+            "Workflow rules",
+            listOf(
+                    "rule_selection",
+                    "security",
+                    "ai_process",
+                    "fixes",
+                    "testing",
+                    "readability",
+                    "release",
+                    "community",
+                )
+                .map { "workflow/$it.lcl" },
+        )
+    val examples =
+        Group(
+            "Examples",
+            listOf(
+                "examples/01/double.lcl",
+                "examples/02/hello.lcl",
+                "examples/05/equality.lcl",
+                "examples/06/expressions.lcl",
+                "examples/08/shop.lcl",
+                "examples/09/test_double.lcl",
+                "examples/10/squares.lcl",
+            ),
+        )
+    val groups = listOf(rules, templates, examples)
+
+    fun label(path: String): String =
+        path.substringAfterLast('/').removeSuffix(".lcl").replace('_', ' ').replaceFirstChar {
+            it.uppercase()
+        }
 
     fun pages(
         children: (String) -> List<String>,

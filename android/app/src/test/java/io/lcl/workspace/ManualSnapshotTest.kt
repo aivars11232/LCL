@@ -81,7 +81,10 @@ class ManualSnapshotTest {
         assertTrue(pages.getValue("examples/01/double.lcl").contains("TASK:"))
         assertTrue(pages.getValue("workflow/security.lcl").contains("SEC-01"))
         assertTrue(snapshot.json(pages.toList()).contains("\"linked\""))
-        for (path in BundledSamples.projectFiles) assertTrue(path, File(dir, path).isFile)
+        for (group in BundledSamples.groups) for (path in group.paths) assertTrue(
+            path,
+            File(dir, path).isFile,
+        )
         assertTrue(snapshot.matchesManifest)
     }
 }

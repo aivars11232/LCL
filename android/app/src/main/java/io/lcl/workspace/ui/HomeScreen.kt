@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -25,7 +26,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import io.lcl.workspace.AppContainer
 import io.lcl.workspace.connection.ConnectionState
 import io.lcl.workspace.data.PcRecord
+import io.lcl.workspace.manual.BundledSamples
 import java.text.DateFormat
 import java.util.Date
 import kotlinx.coroutines.launch
@@ -67,9 +68,7 @@ fun HomeScreen(
     val update by container.updates.ui.collectAsState()
     var forgetting by remember { mutableStateOf<PcRecord?>(null) }
     var makingLocal by remember { mutableStateOf(false) }
-    var makingSamples by remember { mutableStateOf(false) }
-    val sampleScope = rememberCoroutineScope()
-    val assets = LocalContext.current.assets
+    var makingPc by remember(state is ConnectionState.Connected) { mutableStateOf(false) }
     val pcs by container.connection.records.collectAsState()
     val workspace by container.workspace.ui.collectAsState()
     val localProjects = workspace.projects.filter { it.local }
@@ -132,28 +131,6 @@ fun HomeScreen(
             ) {
                 Text("New project on this phone")
             }
-            OutlinedButton(
-                enabled = !makingSamples,
-                modifier = Modifier.testTag("new_sample_project"),
-                onClick = {
-                    makingSamples = true
-                    sampleScope.launch {
-                        try {
-                            val created =
-                                container.workspace.createSampleProject { path ->
-                                    assets.open("manual/$path").bufferedReader().use {
-                                        it.readText()
-                                    }
-                                }
-                            if (created) onOpenWorkspace()
-                        } finally {
-                            makingSamples = false
-                        }
-                    }
-                },
-            ) {
-                Text(if (makingSamples) "Creating…" else "Create sample project")
-            }
         }
         if (pcs.isEmpty()) {
             Section("On a PC") {
@@ -196,6 +173,13 @@ fun HomeScreen(
                     if (isActive && state is ConnectionState.Connected) {
                         Button(onClick = onOpenWorkspace, Modifier.testTag("open_workspace")) {
                             Text("Open workspace")
+                        }
+                        OutlinedButton(
+                            onClick = { makingPc = true },
+                            enabled = workspace.projects.any { !it.local },
+                            modifier = Modifier.testTag("new_pc_project"),
+                        ) {
+                            Text("New project on PC")
                         }
                         OutlinedButton(
                             onClick = container.connection::disconnect,
@@ -251,12 +235,22 @@ fun HomeScreen(
     }
     if (makingLocal) {
         NewLocalProjectDialog(
-            onCreate = { name ->
-                container.workspace.createLocalProject(name)
-                makingLocal = false
-                onOpenWorkspace()
+            onCreate = { name, groups ->
+                container.workspace.createLocalProject(name, groups).also {
+                    if (it) onOpenWorkspace()
+                }
             },
             onDismiss = { makingLocal = false },
+        )
+    }
+    if (makingPc && state is ConnectionState.Connected) {
+        NewPcProjectDialog(
+            projects = workspace.projects.filterNot { it.local },
+            preview = container.workspace::previewPcProject,
+            create = { plan ->
+                container.workspace.createPcProject(plan).also { if (it) onOpenWorkspace() }
+            },
+            onDismiss = { makingPc = false },
         )
     }
     forgetting?.let { pc ->
@@ -316,11 +310,17 @@ private fun Section(
 
 /** A new project on this phone: one folder under the app's own storage, named here. */
 @Composable
-fun NewLocalProjectDialog(onCreate: (String) -> Unit, onDismiss: () -> Unit) {
+fun NewLocalProjectDialog(
+    onCreate: suspend (String, Set<BundledSamples.Group>) -> Boolean,
+    onDismiss: () -> Unit,
+) {
     var name by remember { mutableStateOf("") }
-    val valid = name.isNotBlank() && !name.contains('/') && !name.trim().startsWith(".")
+    var groups by remember { mutableStateOf(setOf(BundledSamples.rules)) }
+    var creating by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val valid = name.isNotBlank() && '/' !in name && '\\' !in name && !name.trim().startsWith(".")
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!creating) onDismiss() },
         title = { Text("New project on this phone") },
         text = {
             Column(
@@ -350,23 +350,42 @@ fun NewLocalProjectDialog(onCreate: (String) -> Unit, onDismiss: () -> Unit) {
                             style = MaterialTheme.typography.bodySmall,
                             fontFamily = FontFamily.Monospace,
                         )
-                        Text(
-                            "Starts with an empty folder. Add files in the workspace.",
-                            style = MaterialTheme.typography.bodySmall,
+                    }
+                }
+                SectionLabel("Include")
+                for (group in BundledSamples.groups) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(
+                            checked = group in groups,
+                            enabled = !creating,
+                            onCheckedChange = { checked ->
+                                groups = if (checked) groups + group else groups - group
+                            },
+                            modifier = Modifier.testTag("include:${group.name}"),
                         )
+                        Text(group.name)
                     }
                 }
             }
         },
         confirmButton = {
             TextButton(
-                onClick = { onCreate(name.trim()) },
-                enabled = valid,
+                onClick = {
+                    creating = true
+                    scope.launch {
+                        try {
+                            if (onCreate(name.trim(), groups)) onDismiss()
+                        } finally {
+                            creating = false
+                        }
+                    }
+                },
+                enabled = valid && !creating,
                 modifier = Modifier.testTag("create_local_project"),
             ) {
                 Text("Create")
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !creating) { Text("Cancel") } },
     )
 }

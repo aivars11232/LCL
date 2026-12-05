@@ -339,10 +339,15 @@ verified.
   `test.lcl.txt` are kept as typed.
   With an updated PC companion, choose a file kind and use **Start from** to
   preview a compatible template saved on that PC, including Rules templates.
-- **Samples.** Home → **Create sample project** makes an editable offline copy
-  of starter programs and the eight planned workflow-rule libraries. The
-  **Examples** and **Solutions** links in the offline manual open the bundled
-  reference files.
+- **Starter content on this phone.** Choose what to include in **Home → New
+  project on this phone**. The eight workflow rule libraries are selected by
+  default. Templates and starter examples can be included from the same
+  dialog. In an existing phone project, **Files → New document** previews and
+  copies an individual bundled file to a path you choose. **Delete** beside a
+  local file or folder asks for confirmation and works offline.
+- **New project on PC.** While connected to an updated companion, select a
+  shared destination on the PC and preview the files the PC plans to create
+  in the new folder before confirming.
 - **Run** starts the document on the PC. You grant host permissions for this
   run (read and write paths, programs, network hosts, inputs); the document's
   own authorizations still apply. The run pauses before every effect — the PC

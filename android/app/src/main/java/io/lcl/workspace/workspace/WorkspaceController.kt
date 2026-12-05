@@ -4,8 +4,10 @@ import io.lcl.workspace.connection.ConnectionManager
 import io.lcl.workspace.connection.ConnectionState
 import io.lcl.workspace.editor.ByteSpan
 import io.lcl.workspace.local.LocalConflict
+import io.lcl.workspace.local.LocalDeletion
 import io.lcl.workspace.local.LocalProjects
 import io.lcl.workspace.local.LocalRefused
+import io.lcl.workspace.manual.BundledSamples
 import io.lcl.workspace.remote.RemoteException
 import io.lcl.workspace.remote.Reply
 import io.lcl.workspace.remote.arr
@@ -70,6 +72,7 @@ class WorkspaceController(
     /** Where the phone's own files are read and written. */
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val now: () -> Long = { System.currentTimeMillis() / 1000 },
+    private val readBundled: (String) -> String = { error("Bundled content is unavailable") },
 ) {
     private val _ui = MutableStateFlow(WorkspaceUi())
     val ui: StateFlow<WorkspaceUi> = _ui
@@ -247,34 +250,88 @@ class WorkspaceController(
     }
 
     /** Make a project on this phone and open it; no PC is needed. */
-    fun createLocalProject(name: String) {
-        val storage = storage() ?: return
-        scope.launch {
-            val made =
-                try {
-                    withContext(io) { storage.create(name.trim()) }
-                } catch (e: LocalRefused) {
-                    return@launch say(e.message ?: "Not created.")
-                }
-            refreshLocalProjects()
-            selectProject(made.id)
-            say("Created ${made.name} on this phone")
-        }
-    }
-
-    suspend fun createSampleProject(read: (String) -> String): Boolean {
+    suspend fun createLocalProject(
+        name: String,
+        groups: Set<BundledSamples.Group> = emptySet(),
+    ): Boolean {
         val storage = storage() ?: return false
         val made =
             try {
-                withContext(io) { storage.createSampleProject(read) }
+                withContext(io) {
+                    val files = BundledSamples.groups.filter { it in groups }.flatMap { it.paths }
+                    storage.create(name.trim(), files.associateWith(readBundled))
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                say("Could not create the sample project: ${e.message}")
+                say("Could not create the project: ${e.message}")
                 return false
             }
         refreshLocalProjects()
         selectProject(made.id)
+        say("Created ${made.name} on this phone")
+        return true
+    }
+
+    suspend fun previewBundled(path: String): String? {
+        if (BundledSamples.groups.none { path in it.paths }) return null
+        return try {
+            withContext(io) { readBundled(path) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            say("Could not read the bundled document: ${e.message}")
+            null
+        }
+    }
+
+    suspend fun createBundled(name: String, asset: String, preview: String): Boolean {
+        val project = _ui.value.project?.takeIf { it.local } ?: return false
+        val storage = storage() ?: return false
+        val text = previewBundled(asset) ?: return false
+        if (text != preview) return false
+        val path = LclNames.defaultName(name, _ui.value.defaultEnding)
+        try {
+            withContext(io) { storage.createFile(LocalProjects.nameOf(project.id), path, text) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            say(e.message ?: "Not created.")
+            return false
+        }
+        revealFolders(project.id, path, fresh = true)
+        if (_ui.value.project?.id == project.id) open(path)
+        return true
+    }
+
+    suspend fun previewPcProject(project: String, folder: String): PcProjectPlan? {
+        val pc = (connection.state.value as? ConnectionState.Connected)?.pc?.pcId ?: return null
+        val reply = ask("project_plan", fields(project, "folder" to folder)) ?: return null
+        if (!reply.ok) {
+            say(reply.error ?: "The PC could not preview this project.")
+            return null
+        }
+        val digest = reply.obj.str("plan_digest") ?: return null
+        val files =
+            reply.obj.arr("files")?.mapNotNull { (it as? JsonObject)?.str("path") }.orEmpty()
+        if (files.isEmpty()) return null
+        return PcProjectPlan(pc, project, folder, digest, files)
+    }
+
+    suspend fun createPcProject(plan: PcProjectPlan): Boolean {
+        if ((connection.state.value as? ConnectionState.Connected)?.pc?.pcId != plan.pc)
+            return false
+        val reply =
+            ask(
+                "project_create",
+                fields(plan.project, "folder" to plan.folder, "plan_digest" to plan.digest),
+            ) ?: return false
+        if (!reply.ok) {
+            say(reply.error ?: "The PC could not create this project.")
+            return false
+        }
+        selectProject(plan.project)
+        reply.obj.str("entry")?.let(::open)
         return true
     }
 
@@ -591,7 +648,8 @@ class WorkspaceController(
                 reports = ui.reports - key,
             )
         }
-        scope.launch { ask("close", fields(doc.project, "document" to doc.id)) }
+        if (!isLocal(doc.project))
+            scope.launch { ask("close", fields(doc.project, "document" to doc.id)) }
     }
 
     private fun replaceDocument(doc: OpenDocument, change: (OpenDocument) -> OpenDocument) {
@@ -789,7 +847,7 @@ class WorkspaceController(
      */
     fun deleteLocal(key: String) {
         val doc = current(key) ?: return
-        if (!isLocal(doc.project)) return
+        if (!isLocal(doc.project) || doc.dirty) return
         val storage = storage() ?: return
         scope.launch {
             try {
@@ -803,6 +861,43 @@ class WorkspaceController(
             revealFolders(doc.project, doc.id, fresh = true)
             say("Deleted ${doc.name} from this phone")
         }
+    }
+
+    suspend fun previewLocalDeletion(project: String, path: String): LocalDeletion? {
+        if (!isLocal(project)) return null
+        val storage = storage() ?: return null
+        return try {
+            withContext(io) { storage.previewDeletion(LocalProjects.nameOf(project), path) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            say(e.message ?: "Could not read the local file or folder.")
+            null
+        }
+    }
+
+    suspend fun deleteLocal(plan: LocalDeletion): Boolean {
+        val storage = storage() ?: return false
+        val project = LocalProjects.PREFIX + plan.project
+        val open = _ui.value.documents.filter { it.project == project && it.id in plan.entries }
+        if (open.any { it.dirty }) {
+            say("Save the open edits before deleting ${plan.path}.")
+            return false
+        }
+        try {
+            withContext(io) { storage.delete(plan) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            say(e.message ?: "Not deleted.")
+            return false
+        }
+        open.forEach { close(WorkspaceUi.key(it)) }
+        updateExplorer(project) { if (plan.directory) it.without(plan.path) else it }
+        revealFolders(project, plan.path, fresh = true)
+        _ui.update { it.copy(syncEpoch = it.syncEpoch + 1) }
+        say("Deleted ${plan.path} from this phone")
+        return true
     }
 
     // --------------------------------------------------------------------- sync

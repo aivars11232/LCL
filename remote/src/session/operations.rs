@@ -156,6 +156,8 @@ impl Session {
             "save" => self.save(asked)?,
             "roles" => asked.call("GET", "/api/roles", &[], ""),
             "scaffold" => scaffold(asked)?,
+            "project_plan" => new_project(asked, false)?,
+            "project_create" => new_project(asked, true)?,
             // Project readiness: the engine's validate report for the
             // entry as it is on the PC's disk.
             "project" => {
@@ -230,6 +232,39 @@ fn scaffold(asked: &Asked) -> Answer {
         }
     }
     Ok(asked.call("GET", "/api/scaffold", &query, ""))
+}
+
+/// Create a new subfolder of a project already shared with this session.
+fn new_project(asked: &Asked, create: bool) -> Answer {
+    let folder = asked.need("folder", "a project folder name")?;
+    if folder.is_empty()
+        || folder.starts_with('.')
+        || !folder
+            .bytes()
+            .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, b'_' | b'-' | b'.'))
+    {
+        return Err("use a single project folder name with letters, digits, _, - or .".into());
+    }
+    match std::fs::symlink_metadata(asked.project.root.join(&folder)) {
+        Ok(_) => {
+            return Ok((
+                409,
+                "{\"error\":\"the project folder already exists\"}".into(),
+            ))
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(e) => return Err(format!("the project folder could not be checked: {e}")),
+    }
+    let mut query = vec![("folder", folder)];
+    if create {
+        query.push((
+            "plan_digest",
+            asked.need("plan_digest", "the preview digest")?,
+        ));
+        Ok(asked.call("POST", "/api/project", &query, ""))
+    } else {
+        Ok(asked.call("GET", "/api/project/plan", &query, ""))
+    }
 }
 
 /// Call one workspace route in process. The route table is the workspace's

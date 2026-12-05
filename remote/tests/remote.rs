@@ -1529,6 +1529,50 @@ fn paths_outside_the_project_and_unknown_operations_are_refused() {
     assert_eq!(status, 404);
 }
 
+#[test]
+fn new_project_is_previewed_and_created_inside_a_shared_folder() {
+    let home = Home::new("new-project");
+    let pc = start(&home);
+    let (mut client, _) = pair(&home, &pc, &device(), "new-project");
+    let project = project(&mut client);
+    let fields = format!("\"project\":\"{project}\",\"folder\":\"Practice\"");
+    let (status, plan) = client.request("project_plan", &fields);
+    assert_eq!(status, 200, "{plan:?}");
+    let entry = s(&plan, "entry");
+    assert!(entry.starts_with("Practice/"));
+    let digest = s(&plan, "plan_digest");
+    assert!(!home.workspace().join("Practice").exists());
+    let (status, _) = client.request(
+        "project_create",
+        &format!("{fields},\"plan_digest\":\"wrong\""),
+    );
+    assert_eq!(status, 409);
+    assert!(!home.workspace().join("Practice").exists());
+    let create = format!("{fields},\"plan_digest\":\"{digest}\"");
+    let (status, body) = client.request("project_create", &create);
+    assert_eq!(status, 200, "{body:?}");
+    assert!(home.workspace().join(entry).is_file());
+    assert_eq!(client.request("project_create", &create).0, 409);
+    assert_eq!(
+        client
+            .request(
+                "project_plan",
+                &format!("\"project\":\"{project}\",\"folder\":\"../Outside\""),
+            )
+            .0,
+        400
+    );
+    assert_eq!(
+        client
+            .request(
+                "project_plan",
+                "\"project\":\"unknown\",\"folder\":\"Practice\""
+            )
+            .0,
+        404
+    );
+}
+
 /// `lcl-remote` itself, run beside the service on this PC's files, as a person
 /// runs it.
 fn cli(home: &Home, args: &[&str]) -> std::process::Output {

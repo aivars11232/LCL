@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -49,6 +51,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.lcl.workspace.local.LocalDeletion
 import io.lcl.workspace.workspace.FileTree
 import io.lcl.workspace.workspace.ProjectInfo
 import io.lcl.workspace.workspace.TreeRow
@@ -107,6 +110,7 @@ internal fun ProjectTree(
     onToggle: (String) -> Unit,
     onOpen: (String) -> Unit,
     onReadiness: (String) -> Unit,
+    onDelete: ((String) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -201,6 +205,18 @@ internal fun ProjectTree(
                         Text("Readiness")
                     }
                 }
+                if (onDelete != null) {
+                    TextButton(
+                        onClick = { onDelete(entry.id) },
+                        contentPadding = PaddingValues(horizontal = 6.dp),
+                        modifier =
+                            Modifier.testTag("delete_local:${entry.id}").semantics {
+                                contentDescription = "Delete ${entry.name} from this phone"
+                            },
+                    ) {
+                        Text("Delete")
+                    }
+                }
             }
         }
     }
@@ -222,6 +238,8 @@ internal fun FilesPane(
     var makingFolder by remember { mutableStateOf(false) }
     var makingLocal by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf(false) }
+    var deletion by remember { mutableStateOf<LocalDeletion?>(null) }
+    var deleting by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val project = ui.project
     // A project on this phone works with no PC; a PC's needs the connection.
@@ -388,16 +406,74 @@ internal fun FilesPane(
                 onOpened()
             },
             onReadiness = controller::readiness,
+            onDelete =
+                project
+                    ?.takeIf { it.local }
+                    ?.let { local ->
+                        { id ->
+                            scope.launch {
+                                deletion = controller.previewLocalDeletion(local.id, id)
+                            }
+                        }
+                    },
             modifier = Modifier.fillMaxSize(),
         )
     }
     if (makingLocal) {
         NewLocalProjectDialog(
-            onCreate = { name ->
-                controller.createLocalProject(name)
-                makingLocal = false
-            },
+            onCreate = controller::createLocalProject,
             onDismiss = { makingLocal = false },
+        )
+    }
+    deletion?.let { plan ->
+        AlertDialog(
+            onDismissRequest = { if (!deleting) deletion = null },
+            title = { Text("Delete ${plan.path} from this phone?") },
+            text = {
+                if (plan.directory) {
+                    val contents = plan.entries.keys.drop(1)
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            if (contents.isEmpty()) "This folder is empty."
+                            else "This folder and its ${contents.size} entries will be deleted."
+                        )
+                        if (contents.isNotEmpty()) {
+                            LazyColumn(Modifier.heightIn(max = 190.dp)) {
+                                items(contents) { entry ->
+                                    Text(
+                                        entry.removePrefix("${plan.path}/"),
+                                        style = MaterialTheme.typography.bodySmall,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    Text("This deletes the file from this phone.")
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        deleting = true
+                        scope.launch {
+                            try {
+                                controller.deleteLocal(plan)
+                            } finally {
+                                deleting = false
+                                deletion = null
+                            }
+                        }
+                    },
+                    enabled = !deleting,
+                    modifier = Modifier.testTag("confirm_local_deletion"),
+                ) {
+                    Text("Delete")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { deletion = null }, enabled = !deleting) { Text("Cancel") }
+            },
         )
     }
     if (removing && project != null) {
@@ -451,7 +527,17 @@ internal fun FilesPane(
             onDismiss = { makingFolder = false },
         )
     }
-    if (creating) {
+    if (creating && project?.local == true) {
+        LocalDocumentDialog(
+            ending = ui.defaultEnding,
+            controller = controller,
+            onCreated = {
+                creating = false
+                onOpened()
+            },
+            onDismiss = { creating = false },
+        )
+    } else if (creating && connected && project != null) {
         NewDocumentDialog(
             ui.defaultEnding,
             ui.roles,

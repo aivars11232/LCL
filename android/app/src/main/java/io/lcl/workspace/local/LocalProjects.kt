@@ -1,6 +1,5 @@
 package io.lcl.workspace.local
 
-import io.lcl.workspace.manual.BundledSamples
 import io.lcl.workspace.remote.long
 import io.lcl.workspace.remote.sha256Hex
 import io.lcl.workspace.remote.str
@@ -24,6 +23,14 @@ data class LocalProject(val name: String) {
 
 /** One document of a local project, as it is on the phone's storage now. */
 data class LocalDocument(val id: String, val text: String, val digest: String)
+
+/** The exact local entries shown before confirmation. Directories have no digest. */
+data class LocalDeletion(
+    val project: String,
+    val path: String,
+    val directory: Boolean,
+    val entries: Map<String, String?>,
+)
 
 /** What a PC confirmed for one local document: the phone bytes it holds a copy of, and where. */
 data class SyncRecord(
@@ -100,28 +107,19 @@ class LocalProjects(private val root: File, private val maxSyncItems: Int = MAX_
         .getOrDefault(false)
 
     @Synchronized
-    fun create(name: String): LocalProject {
+    fun create(name: String, starter: Map<String, String> = emptyMap()): LocalProject {
         val dir = projectDir(name)
         if (dir.exists()) throw LocalRefused("$name already exists on this phone")
-        if (!dir.mkdir()) throw LocalRefused("$name could not be created on this phone")
-        return LocalProject(name)
-    }
-
-    /** Publish one editable copy after every bundled document has been read and written. */
-    @Synchronized
-    fun createSampleProject(read: (String) -> String): LocalProject {
-        val name =
-            generateSequence(1) { it + 1 }
-                .map { if (it == 1) "LCL Samples" else "LCL Samples $it" }
-                .first { !projectDir(it).exists() }
-        val staging = Files.createTempDirectory(root.toPath(), ".samples-").toFile()
+        val staging = Files.createTempDirectory(root.toPath(), ".project-").toFile()
         try {
-            for (path in BundledSamples.projectFiles) {
+            for ((path, text) in starter) {
+                if (!LclNames.isDocument(resolve(name, path).name))
+                    throw LocalRefused("$path is not an LCL document name")
                 val file = File(staging, path)
                 file.parentFile?.mkdirs()
-                replace(file, read(path))
+                replace(file, text)
             }
-            Files.move(staging.toPath(), projectDir(name).toPath())
+            Files.move(staging.toPath(), dir.toPath())
             return LocalProject(name)
         } finally {
             if (staging.exists()) staging.deleteRecursively()
@@ -129,6 +127,7 @@ class LocalProjects(private val root: File, private val maxSyncItems: Int = MAX_
     }
 
     /** Remove a whole project from the phone. Explicit, and only ever asked for by the person. */
+    @Synchronized
     fun deleteProject(name: String) {
         val dir = projectDir(name)
         if (!dir.isDirectory) throw LocalRefused("$name is not on this phone")
@@ -206,6 +205,7 @@ class LocalProjects(private val root: File, private val maxSyncItems: Int = MAX_
     }
 
     /** Make one empty folder, under a folder that exists. */
+    @Synchronized
     fun mkdir(project: String, id: String): String {
         val trimmed = id.trim().trimEnd('/')
         val dir = resolve(project, trimmed)
@@ -268,6 +268,7 @@ class LocalProjects(private val root: File, private val maxSyncItems: Int = MAX_
     }
 
     /** Create a document that does not exist yet, making its folders on the way. */
+    @Synchronized
     fun createFile(project: String, id: String, text: String): LocalDocument {
         val file = resolve(project, id)
         if (!LclNames.isDocument(file.name)) throw LocalRefused("$id is not an LCL document name")
@@ -282,6 +283,7 @@ class LocalProjects(private val root: File, private val maxSyncItems: Int = MAX_
      * digest: otherwise nothing is written and the current text is reported ([LocalConflict]), as
      * the PC refuses a stale save.
      */
+    @Synchronized
     fun write(project: String, id: String, text: String, base: String?): LocalDocument {
         val file = resolve(project, id)
         if (!LclNames.isDocument(file.name)) throw LocalRefused("$id is not an LCL document name")
@@ -296,25 +298,56 @@ class LocalProjects(private val root: File, private val maxSyncItems: Int = MAX_
     }
 
     /** Delete a document, only while it still holds the bytes with [digest]. */
+    @Synchronized
     fun delete(project: String, id: String, digest: String) {
-        val file = resolve(project, id)
-        if (!file.isFile || !LclNames.isDocument(file.name))
-            throw LocalRefused("$id is not a document of the project")
-        if (sha256Hex(file.readBytes()) != digest)
-            throw LocalRefused("$id changed since it was shown, so it was left alone")
-        if (!file.delete()) throw LocalRefused("$id could not be deleted")
-        removeSyncRecord(project, id)
+        if (!LclNames.isDocument(id)) throw LocalRefused("$id is not a document of the project")
+        delete(LocalDeletion(project, id, false, mapOf(id to digest)))
     }
 
-    /** Delete an empty folder. */
-    fun deleteFolder(project: String, id: String) {
-        val dir = resolve(project, id)
-        if (id.isEmpty() || !dir.isDirectory)
-            throw LocalRefused("$id is not a folder of the project")
-        if (dir.listFiles().orEmpty().any { !it.name.startsWith(".") })
-            throw LocalRefused("$id is not empty")
-        if (!dir.deleteRecursively()) throw LocalRefused("$id could not be deleted")
-        removeSyncRecord(project, id)
+    @Synchronized
+    fun previewDeletion(project: String, id: String): LocalDeletion {
+        val target = resolve(project, id)
+        if (id.isEmpty() || (!target.isDirectory && !(target.isFile && LclNames.isDocument(id))))
+            throw LocalRefused("$id is not a file or folder of the project")
+        val entries = linkedMapOf<String, String?>()
+        fun collect(file: File, path: String) {
+            if (entries.size >= maxSyncItems)
+                throw LocalRefused("$id contains too many entries to confirm at once")
+            if (Files.isSymbolicLink(file.toPath())) throw LocalRefused("$path is a symbolic link")
+            if (file.isDirectory) {
+                entries[path] = null
+                val children = file.listFiles() ?: throw LocalRefused("$path could not be read")
+                for (child in children.sortedBy { it.name }) collect(child, "$path/${child.name}")
+            } else if (file.isFile) {
+                entries[path] = sha256Hex(file.readBytes())
+            } else {
+                throw LocalRefused("$path could not be read")
+            }
+        }
+        collect(target, id)
+        return LocalDeletion(project, id, target.isDirectory, entries)
+    }
+
+    @Synchronized
+    fun delete(plan: LocalDeletion) {
+        if (previewDeletion(plan.project, plan.path) != plan)
+            throw LocalRefused("${plan.path} changed after the preview")
+        val target = resolve(plan.project, plan.path)
+        val staging = Files.createTempDirectory(root.toPath(), ".deleted-").toFile()
+        val removed = File(staging, target.name)
+        var committed = false
+        try {
+            Files.move(target.toPath(), removed.toPath())
+            try {
+                removeSyncRecord(plan.project, plan.path)
+                committed = true
+            } catch (e: Exception) {
+                Files.move(removed.toPath(), target.toPath())
+                throw e
+            }
+        } finally {
+            if (committed || !removed.exists()) staging.deleteRecursively()
+        }
     }
 
     /** The bytes reach the disk beside the target and replace it in one rename. */
@@ -367,6 +400,7 @@ class LocalProjects(private val root: File, private val maxSyncItems: Int = MAX_
      * A PC confirmed it holds [id]'s bytes (digest [localDigest]) at [pcPath]; only then is this
      * called. For a folder, [localDigest] and [pcDigest] are empty: the PC has the folder.
      */
+    @Synchronized
     fun recordSynced(
         project: String,
         id: String,
@@ -385,13 +419,15 @@ class LocalProjects(private val root: File, private val maxSyncItems: Int = MAX_
      * Many confirmations at once, in one write: a sync records each entry as it is confirmed and
      * writes them together at its end.
      */
+    @Synchronized
     fun recordSyncedAll(project: String, confirmed: Map<String, SyncRecord>) {
         if (confirmed.isNotEmpty()) writeSyncRecords(project, syncRecords(project) + confirmed)
     }
 
     private fun removeSyncRecord(project: String, id: String) {
         val records = syncRecords(project)
-        if (id in records) writeSyncRecords(project, records - id)
+        val remaining = records.filterKeys { it != id && !it.startsWith("$id/") }
+        if (remaining.size != records.size) writeSyncRecords(project, remaining)
     }
 
     private fun writeSyncRecords(project: String, records: Map<String, SyncRecord>) {

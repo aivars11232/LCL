@@ -21,6 +21,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,17 +29,21 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import io.lcl.workspace.manual.BundledSamples
 import io.lcl.workspace.remote.arr
 import io.lcl.workspace.remote.long
 import io.lcl.workspace.remote.obj
 import io.lcl.workspace.remote.str
 import io.lcl.workspace.workspace.LclNames
+import io.lcl.workspace.workspace.PcProjectPlan
+import io.lcl.workspace.workspace.ProjectInfo
 import io.lcl.workspace.workspace.Readiness
 import io.lcl.workspace.workspace.RoleInfo
 import io.lcl.workspace.workspace.RunGrants
 import io.lcl.workspace.workspace.ScaffoldPreview
 import io.lcl.workspace.workspace.WorkspaceController
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -74,6 +79,206 @@ internal fun NewFolderDialog(inside: String, onCreate: (String) -> Unit, onDismi
             }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}
+
+@Composable
+internal fun LocalDocumentDialog(
+    ending: String,
+    controller: WorkspaceController,
+    onCreated: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var name by remember { mutableStateOf("untitled$ending") }
+    var asset by remember { mutableStateOf<String?>(null) }
+    var choosing by remember { mutableStateOf(false) }
+    var preview by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var creating by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(asset) {
+        preview = asset?.let { path -> controller.previewBundled(path)?.let { path to it } }
+    }
+    val text = preview?.takeIf { it.first == asset }?.second
+    AlertDialog(
+        onDismissRequest = { if (!creating) onDismiss() },
+        title = { Text("New document") },
+        text = {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    enabled = !creating,
+                    label = { Text("Path in this project") },
+                    singleLine = true,
+                    modifier = Modifier.testTag("new_name"),
+                )
+                Box {
+                    OutlinedButton(
+                        onClick = { choosing = true },
+                        enabled = !creating,
+                        modifier = Modifier.testTag("local_template_picker"),
+                    ) {
+                        Text(asset?.let(BundledSamples::label) ?: "Start from a blank file")
+                    }
+                    DropdownMenu(expanded = choosing, onDismissRequest = { choosing = false }) {
+                        DropdownMenuItem(
+                            text = { Text("Blank LCL file") },
+                            onClick = {
+                                asset = null
+                                choosing = false
+                            },
+                        )
+                        for (group in BundledSamples.groups) {
+                            Text(
+                                group.name,
+                                Modifier.padding(12.dp),
+                                style = MaterialTheme.typography.labelLarge,
+                            )
+                            for (path in group.paths) {
+                                DropdownMenuItem(
+                                    text = { Text(BundledSamples.label(path)) },
+                                    onClick = {
+                                        name = path
+                                        asset = path
+                                        choosing = false
+                                    },
+                                    modifier = Modifier.testTag("bundled:$path"),
+                                )
+                            }
+                        }
+                    }
+                }
+                if (text != null) {
+                    Text(
+                        text,
+                        fontFamily = FontFamily.Monospace,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier =
+                            Modifier.heightIn(max = 190.dp)
+                                .verticalScroll(rememberScrollState())
+                                .testTag("new_preview"),
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val chosen = asset
+                    if (chosen == null) {
+                        controller.create(name)
+                        onCreated()
+                    } else if (text != null) {
+                        creating = true
+                        scope.launch {
+                            try {
+                                if (controller.createBundled(name, chosen, text)) onCreated()
+                            } finally {
+                                creating = false
+                            }
+                        }
+                    }
+                },
+                enabled = !creating && name.isNotBlank() && (asset == null || text != null),
+                modifier = Modifier.testTag("create"),
+            ) {
+                Text("Create")
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !creating) { Text("Cancel") } },
+    )
+}
+
+@Composable
+internal fun NewPcProjectDialog(
+    projects: List<ProjectInfo>,
+    preview: suspend (String, String) -> PcProjectPlan?,
+    create: suspend (PcProjectPlan) -> Boolean,
+    onDismiss: () -> Unit,
+) {
+    var selected by
+        remember(projects) {
+            mutableStateOf(projects.firstOrNull { it.isDefault } ?: projects.firstOrNull())
+        }
+    var picking by remember { mutableStateOf(false) }
+    var name by remember { mutableStateOf("") }
+    var plan by remember { mutableStateOf<PcProjectPlan?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val folder = name.trim()
+    val valid = folder.matches(Regex("[A-Za-z0-9_-][A-Za-z0-9_.-]*"))
+    val ready = plan?.takeIf { it.folder == folder && it.project == selected?.id }
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = { Text("New project on PC") },
+        text = {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Box {
+                    OutlinedButton(onClick = { picking = true }, enabled = !busy) {
+                        Text(selected?.name ?: "Choose a shared folder")
+                    }
+                    DropdownMenu(expanded = picking, onDismissRequest = { picking = false }) {
+                        for (project in projects) {
+                            DropdownMenuItem(
+                                text = { Text(project.name) },
+                                onClick = {
+                                    selected = project
+                                    plan = null
+                                    picking = false
+                                },
+                            )
+                        }
+                    }
+                }
+                selected?.let { Text(it.root, style = MaterialTheme.typography.bodySmall) }
+                OutlinedTextField(
+                    name,
+                    onValueChange = {
+                        name = it
+                        plan = null
+                    },
+                    label = { Text("Project folder name") },
+                    enabled = !busy,
+                    singleLine = true,
+                    modifier = Modifier.testTag("pc_project_name"),
+                )
+                if (ready != null) {
+                    Text(
+                        ready.files.joinToString("\n"),
+                        Modifier.heightIn(max = 190.dp)
+                            .verticalScroll(rememberScrollState())
+                            .testTag("pc_project_preview"),
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val destination = selected ?: return@TextButton
+                    busy = true
+                    scope.launch {
+                        try {
+                            if (ready == null) plan = preview(destination.id, folder)
+                            else if (create(ready)) onDismiss()
+                        } finally {
+                            busy = false
+                        }
+                    }
+                },
+                enabled = valid && selected != null && !busy,
+                modifier = Modifier.testTag("pc_project_submit"),
+            ) {
+                Text(if (ready == null) "Preview" else "Create")
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text("Cancel") } },
     )
 }
 

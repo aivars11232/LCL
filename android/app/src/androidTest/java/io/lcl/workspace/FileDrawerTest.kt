@@ -87,6 +87,7 @@ class FileDrawerTest {
                         open = setOfNotNull(active),
                         dirty = emptySet(),
                         connected = true,
+                        onDelete = null,
                         onToggle = { folder ->
                             explorer =
                                 if (folder in explorer.expanded)

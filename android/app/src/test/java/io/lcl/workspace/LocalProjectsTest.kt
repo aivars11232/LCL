@@ -23,23 +23,37 @@ class LocalProjectsTest {
     private val local by lazy { LocalProjects(root) }
 
     @Test
-    fun a_sample_copy_preserves_existing_projects_and_is_published_only_when_complete() {
+    fun a_named_project_with_starters_is_published_only_when_complete() {
         val existing = local.create("LCL Samples")
         val old = local.createFile(existing.name, "mine.lcl", "My existing text\n")
-        assertThrows(java.io.IOException::class.java) {
-            local.createSampleProject { path ->
-                if (path == "examples/02/hello.lcl") throw java.io.IOException("asset unreadable")
-                "first source\n"
-            }
+        assertThrows(LocalRefused::class.java) {
+            local.create(
+                "Practice",
+                linkedMapOf("workflow/security.lcl" to "a rule", "../outside.lcl" to "bad path"),
+            )
         }
         assertEquals(listOf("LCL Samples"), root.list()!!.toList())
-        val copy = local.createSampleProject { path -> "source: $path\n" }
-        assertEquals("LCL Samples 2", copy.name)
+        val copy = local.create("Practice", mapOf("workflow/security.lcl" to "a rule"))
+        assertEquals("Practice", copy.name)
         assertEquals(old, local.read(existing.name, "mine.lcl"))
-        assertEquals(
-            "source: workflow/security.lcl\n",
-            local.read(copy.name, "workflow/security.lcl").text,
-        )
+        assertEquals("a rule", local.read(copy.name, "workflow/security.lcl").text)
+        assertThrows(LocalRefused::class.java) { local.create("Practice") }
+    }
+
+    @Test
+    fun folder_deletion_requires_the_confirmed_contents_and_removes_only_that_subtree() {
+        local.create("Practice")
+        local.createFile("Practice", "docs/nested/note.lcl", "before")
+        local.createFile("Practice", "keep.lcl", "keep this")
+        val preview = local.previewDeletion("Practice", "docs")
+        assertEquals(setOf("docs", "docs/nested", "docs/nested/note.lcl"), preview.entries.keys)
+        local.write("Practice", "docs/nested/note.lcl", "after", null)
+        assertThrows(LocalRefused::class.java) { local.delete(preview) }
+        assertEquals("after", local.read("Practice", "docs/nested/note.lcl").text)
+        local.recordSynced("Practice", "docs/nested/note.lcl", "old", "pc", "target", "old", 2)
+        local.delete(local.previewDeletion("Practice", "docs"))
+        assertEquals(listOf("keep.lcl"), local.documents("Practice"))
+        assertFalse(local.syncRecords("Practice").containsKey("docs/nested/note.lcl"))
     }
 
     @Test
@@ -142,7 +156,7 @@ class LocalProjectsTest {
         // Without the PC's word for a folder, the project is not fully synced.
         again.mkdir("Gamma", "later")
         assertFalse(again.fullySynced("Gamma"))
-        again.deleteFolder("Gamma", "later")
+        again.delete(again.previewDeletion("Gamma", "later"))
         assertTrue(again.fullySynced("Gamma"))
         assertEquals(
             "Gamma/docs/x.lcl.txt",

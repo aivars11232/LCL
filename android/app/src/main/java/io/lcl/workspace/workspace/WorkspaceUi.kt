@@ -11,6 +11,14 @@ data class ProjectInfo(
     val local: Boolean = false,
 )
 
+data class PcProjectPlan(
+    val pc: String,
+    val project: String,
+    val folder: String,
+    val digest: String,
+    val files: List<String>,
+)
+
 /** One listed file or folder, and the SPECIFICATION KIND the PC's engine read in the file. */
 data class TreeEntry(val id: String, val directory: Boolean, val kind: String? = null) {
     /** The last part of the path: what the explorer shows. */

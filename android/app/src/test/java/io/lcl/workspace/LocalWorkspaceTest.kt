@@ -4,6 +4,7 @@ import io.lcl.workspace.connection.ConnectionManager
 import io.lcl.workspace.data.MemoryStore
 import io.lcl.workspace.data.PcStore
 import io.lcl.workspace.local.LocalProjects
+import io.lcl.workspace.manual.BundledSamples
 import io.lcl.workspace.remote.Reply
 import io.lcl.workspace.remote.str
 import io.lcl.workspace.workspace.FileTree
@@ -12,6 +13,7 @@ import io.lcl.workspace.workspace.SyncChoice
 import io.lcl.workspace.workspace.SyncPlan
 import io.lcl.workspace.workspace.SyncState
 import io.lcl.workspace.workspace.WorkspaceController
+import io.lcl.workspace.workspace.WorkspaceUi
 import java.io.File
 import java.io.IOException
 import kotlin.time.Duration.Companion.minutes
@@ -179,6 +181,7 @@ class LocalWorkspaceTest {
                 local = local,
                 io = Dispatchers.Unconfined,
                 now = { 42L },
+                readBundled = { "bundled: $it" },
             )
         backgroundScope.launch { workspace.messages.collect { said += it } }
         runCurrent()
@@ -250,6 +253,7 @@ class LocalWorkspaceTest {
         runCurrent()
         assertFalse(File(temp.root, "local-projects/Alpha/planning/phase_1.lcl.txt").exists())
         assertEquals(listOf("planning", "main.lcl"), workspace.shown())
+        assertFalse(said.any { it.contains("not connected", ignoreCase = true) })
         // A restart: another controller over the same storage finds it all.
         val (_, restarted) = controller()
         assertEquals(listOf("local:Alpha"), restarted.ui.value.projects.map { it.id })
@@ -262,6 +266,39 @@ class LocalWorkspaceTest {
             "LCL:\n    VERSION: \"0.1.0\"\nedited\n",
             restarted.ui.value.activeDocument!!.text,
         )
+    }
+
+    @Test
+    fun bundled_documents_and_confirmed_deletion_work_after_disconnect() = runTest {
+        val (connection, workspace) = connected()
+        connection.disconnect()
+        runCurrent()
+        said.clear()
+        assertTrue(
+            workspace.createLocalProject(
+                "Practice",
+                setOf(BundledSamples.rules),
+            )
+        )
+        assertEquals(
+            "bundled: workflow/security.lcl",
+            local.read("Practice", "workflow/security.lcl").text,
+        )
+        val template = "templates/task.lcl"
+        val text = workspace.previewBundled(template)!!
+        assertFalse(workspace.createBundled("personal/task", template, "different preview"))
+        assertTrue(workspace.createBundled("personal/task", template, text))
+        runCurrent()
+        val doc = workspace.ui.value.activeDocument!!
+        assertEquals(text, doc.text)
+        val plan = workspace.previewLocalDeletion("local:Practice", "personal")!!
+        workspace.edit(WorkspaceUi.key(doc), "unsaved edit")
+        assertFalse(workspace.deleteLocal(plan))
+        workspace.reload(WorkspaceUi.key(doc))
+        runCurrent()
+        assertTrue(workspace.deleteLocal(plan))
+        assertFalse(workspace.shown().contains("personal"))
+        assertFalse(said.any { it.contains("not connected", ignoreCase = true) })
     }
 
     @Test

@@ -45,6 +45,10 @@ val syncManual by
             include("*.lcl")
             into("workflow")
         }
+        from(layout.projectDirectory.dir("templates")) {
+            include("*.lcl")
+            into("templates")
+        }
         from(rootProject.file("../impl/crates/lcl-workspace/assets/manual")) {
             include("manual.html", "manual.js", "manual.css")
         }

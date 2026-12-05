@@ -1,0 +1,8 @@
+LCL:
+    VERSION: "0.3.0"
+
+SPECIFICATION:
+    ID: specification.bindings
+    NAME:
+    VERSION:
+    KIND: kind.part.definitions

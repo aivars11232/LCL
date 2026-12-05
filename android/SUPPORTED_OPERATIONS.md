@@ -42,8 +42,9 @@ code the desktop workspace uses.
 | Reload | ✅ | `open` | `GET /api/document` |
 | Changes made on the PC | ✅ | `document_changed` event | the service watches open documents |
 | New document (`test` → `test.lcl`, explicit endings kept) | ✅ | `create` | `POST /api/document` |
-| New document of a role (Task, Description, Rules, Context, Data, Output, Checks, Definitions; Guided or Minimal) | ✅ | `roles`, `scaffold`, then `create` with `role`, `mode` and `scaffold_digest` | `GET /api/roles`; `GET /api/scaffold` shows the PC's exact starting text for that name; `POST /api/document` with `role` writes it — the PC's own scaffold, the role's default Master or an explicitly selected Master — only while it is still exactly the text shown (409 if a template or default changed, 428 without a preview). The app holds no scaffold. |
+| New document of a role (Task, Description, Rules, Context, Data, Output, Checks, Definitions; Guided or Minimal) | ✅ | `roles`, `scaffold`, then `create` with `role`, `mode` and `scaffold_digest` | `GET /api/roles`; `GET /api/scaffold` shows the PC's exact starting text for that name; `POST /api/document` with `role` writes it only while it is still exactly the text shown (409 if a template or default changed, 428 without a preview). |
 | Saved PC templates for New document | ✅ | `roles` lists compatible templates, `scaffold` and `create` carry the selected `master` | LCL 1.0.2 or newer on the PC. Older PCs still offer their default starting text. |
+| New project on PC | ✅ | `project_plan` then `project_create` with `plan_digest` | creates a fresh child folder within an existing PC share. The PC computes the preview and refuses stale previews and existing folders. |
 | A file's role in the tree | ✅ | `children` (`kind`) | the `SPECIFICATION KIND` the PC's engine reads in the file, never guessed from the name |
 | Project readiness (per file: ready, invalid, missing, omitted, duplicate) | ✅ | `project` | `GET /api/project/status`: the engine's `validate` report for the entry on disk. Run is refused by the PC until the project is admitted. |
 | A new file's exact starting text, without creating it | — (protocol) | `scaffold` | `GET /api/scaffold` |
@@ -52,7 +53,7 @@ code the desktop workspace uses.
 | Rename, move | ⏳ | — | not in the protocol yet |
 | The whole project in one answer (apps of LCL 0.5.0 and earlier) | compatibility | `tree` | kept on the PC for older apps; a current app asks `children`, and falls back to `tree` only on a PC that does not know `children` |
 | Open a `.lcl` / `.lcl.txt` file from another app | ✅ | `check` / `inspect` | read-only view, judged on the PC; strict UTF-8, at most 4 MB — anything else is refused and nothing is sent |
-| Projects on this phone: make, list lazily, new folder, new document, edit, save, reload, delete — with no PC | ✅ | — (the app's private storage) | no engine on the phone: Check, Validate, Inspect and Run stay off for them |
+| Projects on this phone: create with optional bundled content, add an editable bundled file, and delete files and folders | ✅ | — (the app's private storage) | Confirmed deletion stays on the phone. Check, Validate, Inspect and Run use the PC engine. |
 | Sync a phone project (or one of its documents) to a PC project's folder, on request | ✅ | `open` to check each destination, then `mkdir`, `create` or `save` with `base` | the existing routes; a conflict is the person's choice; a document is synced only when the PC's digest matches the bytes sent |
 | Remove a phone project after a confirmed sync | ✅ | — | only when every document is on the PC as it is now, and only when asked |
 

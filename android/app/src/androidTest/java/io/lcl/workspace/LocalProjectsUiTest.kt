@@ -76,6 +76,8 @@ class LocalProjectsUiTest {
         val storage = File(context.filesDir, "local-projects")
         File(storage, "Offline").deleteRecursively()
         waitFor("new_local_project")
+        assertFalse(exists("new_sample_project"))
+        assertFalse(exists("new_pc_project"))
         shot("local_01_dashboard")
         rule.onNodeWithTag("new_local_project").performScrollTo().performClick()
         rule.onNodeWithTag("local_project_name").performTextInput("Offline")
@@ -84,6 +86,7 @@ class LocalProjectsUiTest {
         // The workspace opens on it, usable with no PC.
         waitFor("project_where")
         assertTrue(textOf("project_where"), textOf("project_where").startsWith("On this phone"))
+        assertTrue(File(storage, "Offline/workflow/security.lcl").isFile)
         rule.onNodeWithTag("new_folder").assertIsEnabled().performClick()
         rule.onNodeWithTag("new_folder_name").performTextInput("planning")
         rule.onNodeWithTag("create_folder").performClick()
@@ -139,6 +142,24 @@ class LocalProjectsUiTest {
         }
         assertFalse(File(storage, "Offline/planning/.phase_1.lcl.tmp").exists())
         assertTrue(File(storage, "Offline/planning/phase_1.lcl").readText().contains("PHONE"))
+        if (exists("files")) rule.onNodeWithTag("files").performClick()
+        rule.onNodeWithTag("new_document").performClick()
+        rule.onNodeWithTag("local_template_picker").performClick()
+        rule.onNodeWithTag("bundled:workflow/rule_selection.lcl").performClick()
+        waitFor("new_preview")
+        rule.onNodeWithTag("new_name").performTextClearance()
+        rule.onNodeWithTag("new_name").performTextInput("planning/my_rules.lcl")
+        rule.onNodeWithTag("create").performClick()
+        rule.waitUntil("bundled copy created", 10_000) {
+            File(storage, "Offline/planning/my_rules.lcl").isFile
+        }
+        if (exists("files")) rule.onNodeWithTag("files").performClick()
+        waitFor("delete_local:planning")
+        rule.onNodeWithTag("delete_local:planning").performClick()
+        waitFor("confirm_local_deletion")
+        rule.onNodeWithTag("confirm_local_deletion").performClick()
+        rule.waitUntil("folder deleted", 10_000) { !File(storage, "Offline/planning").exists() }
+        assertTrue(File(storage, "Offline/workflow/security.lcl").isFile)
         File(storage, "Offline").deleteRecursively()
     }
 }

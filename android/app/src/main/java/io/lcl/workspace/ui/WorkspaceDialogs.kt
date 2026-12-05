@@ -81,8 +81,8 @@ internal fun NewFolderDialog(inside: String, onCreate: (String) -> Unit, onDismi
 internal fun NewDocumentDialog(
     ending: String,
     roles: List<RoleInfo>,
-    preview: suspend (String, String, String) -> ScaffoldPreview?,
-    onCreate: (String, String?, String, String?) -> Unit,
+    preview: suspend (String, String, String, String?) -> ScaffoldPreview?,
+    onCreate: (String, String?, String, String?, String?) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var name by remember { mutableStateOf("untitled$ending") }
@@ -90,15 +90,19 @@ internal fun NewDocumentDialog(
     var role by remember { mutableStateOf<String?>(null) }
     var guided by remember { mutableStateOf(true) }
     var picking by remember { mutableStateOf(false) }
+    var master by remember { mutableStateOf<String?>(null) }
+    var pickingTemplate by remember { mutableStateOf(false) }
+    val templates = roles.firstOrNull { it.role == role }?.templates.orEmpty()
+    val selectedTemplate = templates.firstOrNull { it.id == master }
     // The PC's exact starting text for the current name, role and mode.
     var shown by remember { mutableStateOf<ScaffoldPreview?>(null) }
     val mode = if (guided) "guided" else "minimal"
-    LaunchedEffect(name, role, mode) {
+    LaunchedEffect(name, role, mode, master) {
         shown = null
         val chosen = role ?: return@LaunchedEffect
         if (name.isBlank()) return@LaunchedEffect
         delay(250)
-        shown = preview(name, chosen, mode)
+        shown = preview(name, chosen, mode, master)
     }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -140,6 +144,7 @@ internal fun NewDocumentDialog(
                                 text = { Text("Blank LCL file") },
                                 onClick = {
                                     role = null
+                                    master = null
                                     picking = false
                                 },
                             )
@@ -148,6 +153,7 @@ internal fun NewDocumentDialog(
                                     text = { Text(option.label) },
                                     onClick = {
                                         role = option.role
+                                        master = null
                                         picking = false
                                     },
                                     modifier = Modifier.testTag("role_choice:${option.role}"),
@@ -156,24 +162,53 @@ internal fun NewDocumentDialog(
                         }
                     }
                     if (role != null) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            FilterChip(
-                                selected = guided,
-                                onClick = { guided = true },
-                                label = { Text("Guided") },
-                                modifier = Modifier.padding(end = 6.dp),
-                            )
-                            FilterChip(
-                                selected = !guided,
-                                onClick = { guided = false },
-                                label = { Text("Minimal") },
-                            )
+                        if (templates.isNotEmpty()) {
+                            Box {
+                                OutlinedButton(
+                                    onClick = { pickingTemplate = true },
+                                    modifier = Modifier.testTag("new_template"),
+                                ) {
+                                    Text("Start from: " + (selectedTemplate?.name ?: "Default"))
+                                }
+                                DropdownMenu(
+                                    expanded = pickingTemplate,
+                                    onDismissRequest = { pickingTemplate = false },
+                                ) {
+                                    DropdownMenuItem(
+                                        text = { Text("Default") },
+                                        onClick = {
+                                            master = null
+                                            pickingTemplate = false
+                                        },
+                                    )
+                                    templates.forEach { option ->
+                                        DropdownMenuItem(
+                                            text = { Text(option.name) },
+                                            onClick = {
+                                                master = option.id
+                                                pickingTemplate = false
+                                            },
+                                            modifier =
+                                                Modifier.testTag("template_choice:${option.id}"),
+                                        )
+                                    }
+                                }
+                            }
                         }
-                        Text(
-                            "The PC writes exactly this starting text (its scaffold, or your " +
-                                "default template on the PC). Fill the empty fields, then Check.",
-                            style = MaterialTheme.typography.bodySmall,
-                        )
+                        if (master == null)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                FilterChip(
+                                    selected = guided,
+                                    onClick = { guided = true },
+                                    label = { Text("Guided") },
+                                    modifier = Modifier.padding(end = 6.dp),
+                                )
+                                FilterChip(
+                                    selected = !guided,
+                                    onClick = { guided = false },
+                                    label = { Text("Minimal") },
+                                )
+                            }
                         Text(
                             shown?.text ?: "Asking the PC for the starting text…",
                             fontFamily = FontFamily.Monospace,
@@ -192,9 +227,15 @@ internal fun NewDocumentDialog(
             // A file of a role is created only from the preview on screen.
             val ready =
                 name.isNotBlank() &&
-                    (role == null || shown?.let { it.role == role && it.mode == mode } == true)
+                    (role == null ||
+                        shown?.let {
+                            it.role == role &&
+                                it.mode == mode &&
+                                it.master == master &&
+                                it.path == LclNames.defaultName(name, ending)
+                        } == true)
             TextButton(
-                onClick = { if (ready) onCreate(name, role, mode, shown?.digest) },
+                onClick = { if (ready) onCreate(name, role, mode, shown?.digest, master) },
                 enabled = ready,
                 modifier = Modifier.testTag("create"),
             ) {

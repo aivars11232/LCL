@@ -69,22 +69,31 @@ class PackageInstallerApk(private val context: Context) : ApkInstaller {
             PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
         params.setAppPackageName(context.packageName)
         val id = installer.createSession(params)
-        installer.openSession(id).use { session ->
-            session.openWrite("lcl.apk", 0, file.length()).use { out ->
-                file.inputStream().use { it.copyTo(out) }
-                session.fsync(out)
+        var committed = false
+        try {
+            installer.openSession(id).use { session ->
+                session.openWrite("lcl.apk", 0, file.length()).use { out ->
+                    file.inputStream().use { it.copyTo(out) }
+                    session.fsync(out)
+                }
+                val status =
+                    Intent(context, UpdateStatusReceiver::class.java)
+                        .setPackage(context.packageName)
+                // Mutable: the installer adds its status to it.
+                val pending =
+                    PendingIntent.getBroadcast(
+                        context,
+                        id,
+                        status,
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
+                    )
+                session.commit(pending.intentSender)
+                committed = true
             }
-            val status =
-                Intent(context, UpdateStatusReceiver::class.java).setPackage(context.packageName)
-            // Mutable: the installer adds its status to it.
-            val pending =
-                PendingIntent.getBroadcast(
-                    context,
-                    id,
-                    status,
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
-                )
-            session.commit(pending.intentSender)
+        } catch (failure: Exception) {
+            if (!committed)
+                runCatching { installer.abandonSession(id) }.onFailure(failure::addSuppressed)
+            throw failure
         }
     }
 }

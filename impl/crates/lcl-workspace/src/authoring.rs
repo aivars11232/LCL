@@ -150,6 +150,16 @@ pub fn roles(workspace: &Workspace, masters: &Masters) -> Response {
         );
     };
     let defaults = masters.defaults().unwrap_or_default();
+    let templates: Vec<_> = masters
+        .ids()
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|id| masters.read(id).ok())
+        .filter(|master| {
+            matches!(&master.content, scaffold::Content::Text(_))
+                && masters.check(engine, master).is_ok()
+        })
+        .collect();
     // `role` is what a request names to start a file of this type: a role's
     // own type is named by the role, so a caller that knows only roles keeps
     // working; `kind` is the role the file declares.
@@ -158,6 +168,17 @@ pub fn roles(workspace: &Workspace, masters: &Masters) -> Response {
             .with("role", Node::string(id))
             .with("label", Node::string(label))
             .with("kind", Node::string(kind))
+            .with(
+                "templates",
+                Node::array(templates.iter().filter(|master| master.doc_type == id).map(
+                    |master| {
+                        Object::new()
+                            .with("id", Node::string(&master.id))
+                            .with("name", Node::string(&master.name))
+                            .into()
+                    },
+                )),
+            )
             .with(
                 "default_master",
                 defaults.get(id).map_or(Node::Null, Node::string),

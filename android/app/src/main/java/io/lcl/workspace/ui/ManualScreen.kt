@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -21,7 +22,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import io.lcl.workspace.manual.BundledSamples
 import io.lcl.workspace.manual.ManualSnapshot
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** Where the reader was in the manual, for as long as the app's process lives. */
 object ManualPosition {
@@ -37,19 +41,36 @@ object ManualPosition {
 @Composable
 fun ManualScreen() {
     val context = LocalContext.current
-    val snapshot = remember {
-        val assets = context.assets
-        runCatching {
-            ManualSnapshot.load(assets.list("manual")?.toList() ?: emptyList()) { name ->
-                assets.open("manual/$name").use { it.readBytes() }
-            }
+    val packaged by
+        produceState<Result<Pair<ManualSnapshot, String>>?>(null, context) {
+            val assets = context.assets
+            value =
+                withContext(Dispatchers.IO) {
+                    runCatching {
+                        val snapshot =
+                            ManualSnapshot.load(assets.list("manual").orEmpty().toList()) { name ->
+                                assets.open("manual/$name").use { it.readBytes() }
+                            }
+                        val samples =
+                            BundledSamples.pages(
+                                children = { assets.list("manual/$it").orEmpty().toList() },
+                                read = {
+                                    assets.open("manual/$it").bufferedReader().use { reader ->
+                                        reader.readText()
+                                    }
+                                },
+                            )
+                        snapshot to snapshot.json(samples)
+                    }
+                }
         }
-            .getOrNull()
-    }
+    val manual = packaged?.getOrNull()
+    val snapshot = manual?.first
     var status by remember { mutableStateOf("Loading the manual…") }
     Column(Modifier.fillMaxSize()) {
         Text(
             when {
+                packaged == null -> "Loading the manual…"
                 snapshot == null -> "The packaged manual could not be read."
                 !snapshot.matchesManifest -> "The packaged manual does not match its manifest."
                 else -> status
@@ -60,7 +81,7 @@ fun ManualScreen() {
                     .padding(horizontal = 12.dp, vertical = 2.dp)
                     .testTag("manual_status"),
         )
-        if (snapshot == null) return@Column
+        if (manual == null) return@Column
         AndroidView(
             modifier = Modifier.fillMaxSize().testTag("manual_view"),
             factory = { viewContext ->
@@ -79,7 +100,7 @@ fun ManualScreen() {
                             ): Boolean = true
                         }
                     addJavascriptInterface(
-                        ManualBridge(snapshot) { loaded -> post { status = loaded } },
+                        ManualBridge(manual.second) { loaded -> post { status = loaded } },
                         "LclManual",
                     )
                     val page =
@@ -104,10 +125,10 @@ fun ManualScreen() {
 
 /** What the viewer may ask of the app: the snapshot, and where the reader was. */
 private class ManualBridge(
-    private val snapshot: ManualSnapshot,
+    private val snapshotJson: String,
     private val onLoaded: (String) -> Unit,
 ) {
-    @JavascriptInterface fun snapshot(): String = snapshot.json()
+    @JavascriptInterface fun snapshot(): String = snapshotJson
 
     @JavascriptInterface fun recall(): String = ManualPosition.saved
 

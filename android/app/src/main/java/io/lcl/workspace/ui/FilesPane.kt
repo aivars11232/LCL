@@ -456,8 +456,8 @@ internal fun FilesPane(
             ui.defaultEnding,
             ui.roles,
             preview = controller::previewScaffold,
-            onCreate = { name, role, mode, digest ->
-                controller.create(name, role, mode, digest)
+            onCreate = { name, role, mode, digest, master ->
+                controller.create(name, role, mode, digest, master)
                 creating = false
                 onOpened()
             },

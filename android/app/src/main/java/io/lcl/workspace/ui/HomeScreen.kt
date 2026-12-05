@@ -21,9 +21,11 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -34,6 +36,7 @@ import io.lcl.workspace.connection.ConnectionState
 import io.lcl.workspace.data.PcRecord
 import java.text.DateFormat
 import java.util.Date
+import kotlinx.coroutines.launch
 
 /**
  * Said while a PC may still trust an earlier key of this device, one that pairing again could not
@@ -64,6 +67,9 @@ fun HomeScreen(
     val update by container.updates.ui.collectAsState()
     var forgetting by remember { mutableStateOf<PcRecord?>(null) }
     var makingLocal by remember { mutableStateOf(false) }
+    var makingSamples by remember { mutableStateOf(false) }
+    val sampleScope = rememberCoroutineScope()
+    val assets = LocalContext.current.assets
     val pcs by container.connection.records.collectAsState()
     val workspace by container.workspace.ui.collectAsState()
     val localProjects = workspace.projects.filter { it.local }
@@ -125,6 +131,28 @@ fun HomeScreen(
                 Modifier.testTag("new_local_project"),
             ) {
                 Text("New project on this phone")
+            }
+            OutlinedButton(
+                enabled = !makingSamples,
+                modifier = Modifier.testTag("new_sample_project"),
+                onClick = {
+                    makingSamples = true
+                    sampleScope.launch {
+                        try {
+                            val created =
+                                container.workspace.createSampleProject { path ->
+                                    assets.open("manual/$path").bufferedReader().use {
+                                        it.readText()
+                                    }
+                                }
+                            if (created) onOpenWorkspace()
+                        } finally {
+                            makingSamples = false
+                        }
+                    }
+                },
+            ) {
+                Text(if (makingSamples) "Creating…" else "Create sample project")
             }
         }
         if (pcs.isEmpty()) {

@@ -4,6 +4,7 @@ import io.lcl.workspace.data.KeyValueStore
 import java.io.File
 import java.security.DigestOutputStream
 import java.security.MessageDigest
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -238,10 +239,19 @@ class UpdateController(
             return
         }
         set { it.copy(phase = Phase.Installing, waitingForConfirmation = false, problem = null) }
-        try {
-            installer.install(file)
-        } catch (e: Throwable) {
-            fail(UpdateRefused("install", "Android could not start the installation: ${e.message}"))
+        scope.launch {
+            try {
+                withContext(io) { installer.install(file) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                fail(
+                    UpdateRefused(
+                        "install",
+                        "Android could not start the installation: ${e.message}",
+                    )
+                )
+            }
         }
     }
 

@@ -38,7 +38,13 @@ val updateTestKeys =
 val manualAssets: File = layout.buildDirectory.dir("generated/manual-assets").get().asFile
 val syncManual by
     tasks.registering(Sync::class) {
-        from(rootProject.file("../users_manual")) { include("*.md", "MANIFEST.json") }
+        from(rootProject.file("../users_manual")) {
+            include("*.md", "MANIFEST.json", "examples/**", "solutions/**")
+        }
+        from(rootProject.file("../workflow")) {
+            include("*.lcl")
+            into("workflow")
+        }
         from(rootProject.file("../impl/crates/lcl-workspace/assets/manual")) {
             include("manual.html", "manual.js", "manual.css")
         }
@@ -84,7 +90,7 @@ android {
         // PATCH, so 0.9.0 is 9000), which grows whenever the version does.
         // The properties let a build (or the update test in tools/e2e.sh)
         // set both without editing this file.
-        versionName = providers.gradleProperty("lclVersionName").orNull ?: "1.0.1"
+        versionName = providers.gradleProperty("lclVersionName").orNull ?: "1.0.2"
         versionCode =
             providers.gradleProperty("lclVersionCode").orNull?.toInt()
                 ?: versionCodeOf(versionName!!)

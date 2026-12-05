@@ -192,6 +192,19 @@ class WorkspaceControllerTest {
                                 buildJsonObject {
                                     put("role", r)
                                     put("label", l)
+                                    if (r == "kind.part.rules") {
+                                        put(
+                                            "templates",
+                                            JsonArray(
+                                                listOf(
+                                                    buildJsonObject {
+                                                        put("id", "workflow-security")
+                                                        put("name", "Workflow - Security")
+                                                    }
+                                                )
+                                            ),
+                                        )
+                                    }
                                 }
                             }
                         ),
@@ -645,6 +658,21 @@ class WorkspaceControllerTest {
         runCurrent()
         assertFalse(files.containsKey("rules.lcl"))
         assertEquals(null, last("create").str("scaffold_digest"))
+    }
+
+    @Test
+    fun a_named_pc_template_keeps_its_identity_through_preview_and_create() = runTest {
+        val (_, workspace) = connected()
+        val template =
+            workspace.ui.value.roles.first { it.role == "kind.part.rules" }.templates.single()
+        assertEquals("Workflow - Security", template.name)
+        val preview =
+            workspace.previewScaffold("security", "kind.part.rules", "guided", template.id)!!
+        assertEquals("workflow-security", last("scaffold").str("master"))
+        workspace.create("security", "kind.part.rules", "guided", preview.digest, preview.master)
+        runCurrent()
+        assertEquals("workflow-security", last("create").str("master"))
+        assertEquals(preview.text, files["security.lcl"])
     }
 
     @Test

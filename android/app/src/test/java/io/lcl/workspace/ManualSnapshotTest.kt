@@ -1,5 +1,6 @@
 package io.lcl.workspace
 
+import io.lcl.workspace.manual.BundledSamples
 import io.lcl.workspace.manual.ManualSnapshot
 import java.io.File
 import org.junit.Assert.assertEquals
@@ -64,5 +65,23 @@ class ManualSnapshotTest {
         val json = packaged().json()
         assertTrue(json.contains("\"digest\""))
         assertTrue(json.contains("01_What_Is_LCL.md"))
+    }
+
+    @Test
+    fun offline_example_links_and_editable_starters_have_bundled_sources() {
+        val snapshot = packaged()
+        val pages =
+            BundledSamples.pages(
+                    children = { File(dir, it).list().orEmpty().toList() },
+                    read = { File(dir, it).readText() },
+                )
+                .toMap()
+        assertTrue(pages.getValue("examples/").contains("(examples/01/double.lcl)"))
+        assertTrue(pages.getValue("solutions/README.md").contains("Solution files"))
+        assertTrue(pages.getValue("examples/01/double.lcl").contains("TASK:"))
+        assertTrue(pages.getValue("workflow/security.lcl").contains("SEC-01"))
+        assertTrue(snapshot.json(pages.toList()).contains("\"linked\""))
+        for (path in BundledSamples.projectFiles) assertTrue(path, File(dir, path).isFile)
+        assertTrue(snapshot.matchesManifest)
     }
 }

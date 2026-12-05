@@ -256,7 +256,7 @@ if (typeof document !== "undefined") {
   const $ = (s) => document.querySelector(s);
   const bridge = window.LclManual || null;   // the Android app's, when there
   const token = (document.querySelector('meta[name="lcl-token"]') || {}).content || "";
-  const view = { files: [], names: [], version: "", digest: "", parsed: new Map() };
+  const view = { files: [], chapters: [], names: [], version: "", digest: "", parsed: new Map() };
 
   /* The reader's position: per route scroll offsets and the last route, for
    * this session only. The Android app keeps it for the app's process. */
@@ -387,7 +387,7 @@ if (typeof document !== "undefined") {
   function renderToc(file) {
     const toc = $("#toc");
     toc.replaceChildren();
-    for (const f of view.files) {
+    for (const f of view.chapters) {
       const a = el("a", f.name === file ? "current" : "", titleOf(f));
       a.href = route(f.name, "");
       toc.append(a);
@@ -469,8 +469,9 @@ if (typeof document !== "undefined") {
   }
 
   load().then((snapshot) => {
-    view.files = snapshot.files;
-    view.names = snapshot.files.map((f) => f.name);
+    view.chapters = snapshot.files;
+    view.files = snapshot.files.concat(snapshot.linked || []);
+    view.names = view.files.map((f) => f.name);
     view.version = snapshot.version;
     view.digest = snapshot.digest;
     $("#version").textContent = `version ${snapshot.version} · ${snapshot.digest.slice(0, 12)}`;

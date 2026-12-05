@@ -337,6 +337,12 @@ verified.
 - **New document.** A name without an ending gets the PC's default (`.lcl`,
   or `.lcl.txt` if the PC is set so): `test` → `test.lcl`; `test.lcl` and
   `test.lcl.txt` are kept as typed.
+  With an updated PC companion, choose a file kind and use **Start from** to
+  preview a compatible template saved on that PC, including Rules templates.
+- **Samples.** Home → **Create sample project** makes an editable offline copy
+  of starter programs and the eight planned workflow-rule libraries. The
+  **Examples** and **Solutions** links in the offline manual open the bundled
+  reference files.
 - **Run** starts the document on the PC. You grant host permissions for this
   run (read and write paths, programs, network hosts, inputs); the document's
   own authorizations still apply. The run pauses before every effect — the PC

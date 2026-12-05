@@ -262,6 +262,22 @@ class WorkspaceController(
         }
     }
 
+    suspend fun createSampleProject(read: (String) -> String): Boolean {
+        val storage = storage() ?: return false
+        val made =
+            try {
+                withContext(io) { storage.createSampleProject(read) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                say("Could not create the sample project: ${e.message}")
+                return false
+            }
+        refreshLocalProjects()
+        selectProject(made.id)
+        return true
+    }
+
     /**
      * The documents of [projectId] open here with unsaved edits, by id: what a sync or a removal
      * would lose.
@@ -479,10 +495,22 @@ class WorkspaceController(
             if (reply.ok && reply.obj.bool("available") == true) {
                 reply.obj.arr("roles")?.mapNotNull { element ->
                     val json = element as? JsonObject ?: return@mapNotNull null
-                    RoleInfo(json.str("role") ?: return@mapNotNull null, json.str("label") ?: "")
+                    RoleInfo(
+                        json.str("role") ?: return@mapNotNull null,
+                        json.str("label") ?: "",
+                        json
+                            .arr("templates")
+                            ?.mapNotNull template@{ item ->
+                                val template = item as? JsonObject ?: return@template null
+                                val id = template.str("id") ?: return@template null
+                                val name = template.str("name") ?: return@template null
+                                TemplateInfo(id, name)
+                            }
+                            .orEmpty(),
+                    )
                 } ?: emptyList()
             } else emptyList()
-        _ui.update { it.copy(roles = roles) }
+        _ui.update { if (it.project?.id == project.id) it.copy(roles = roles) else it }
     }
 
     /** Ask the PC's engine whether the project [entry] names is ready to run. */
@@ -839,19 +867,32 @@ class WorkspaceController(
      * The PC's starting text for a new file of [role] called [name] (named as the PC will name it),
      * or null when the PC refuses; the reason is said.
      */
-    suspend fun previewScaffold(name: String, role: String, mode: String): ScaffoldPreview? {
+    suspend fun previewScaffold(
+        name: String,
+        role: String,
+        mode: String,
+        master: String? = null,
+    ): ScaffoldPreview? {
         val project = _ui.value.project ?: return null
         val path = LclNames.defaultName(name, _ui.value.defaultEnding)
         val reply =
-            ask("scaffold", fields(project.id, "role" to role, "path" to path, "mode" to mode))
-                ?: return null
+            ask(
+                "scaffold",
+                fields(
+                    project.id,
+                    "role" to role,
+                    "path" to path,
+                    "mode" to mode,
+                    "master" to master,
+                ),
+            ) ?: return null
         if (!reply.ok) {
             say(reply.error ?: "No preview.")
             return null
         }
         val text = reply.obj.str("text") ?: return null
         val digest = reply.obj.str("digest") ?: return null
-        return ScaffoldPreview(path, role, mode, text, digest)
+        return ScaffoldPreview(path, role, mode, text, digest, master)
     }
 
     /**
@@ -865,6 +906,7 @@ class WorkspaceController(
         role: String? = null,
         mode: String = "guided",
         scaffoldDigest: String? = null,
+        master: String? = null,
     ) {
         val project = _ui.value.project ?: return
         scope.launch {
@@ -875,6 +917,7 @@ class WorkspaceController(
                         "name" to name,
                         "role" to role,
                         "mode" to mode,
+                        "master" to master,
                         "scaffold_digest" to scaffoldDigest,
                     )
                 } else {

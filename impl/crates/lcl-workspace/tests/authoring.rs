@@ -625,6 +625,21 @@ fn masters_are_validated_copied_and_never_linked() {
     assert_eq!(text(item, "id"), "house-rules");
     assert_eq!(item.get("valid").and_then(Json::as_bool), Some(true));
 
+    // A paired phone can discover only the names and IDs of selectable templates.
+    let roles = json(&request(&running, "GET", "/api/roles", ""));
+    let rule_role = roles
+        .get("roles")
+        .and_then(Json::as_array)
+        .unwrap()
+        .iter()
+        .find(|r| text(r, "role") == "kind.part.rules")
+        .unwrap();
+    let templates = rule_role.get("templates").and_then(Json::as_array).unwrap();
+    assert_eq!(templates.len(), 1);
+    assert_eq!(text(&templates[0], "id"), "house-rules");
+    assert!(templates[0].get("text").is_none());
+    assert!(templates[0].get("path").is_none());
+
     // The default Master wins over the canonical scaffold, and the file is a copy.
     let master_text = lcl_protocol::scaffold::parse_master(&master_json).unwrap();
     let lcl_protocol::scaffold::Content::Text(master_text) = master_text.content else {

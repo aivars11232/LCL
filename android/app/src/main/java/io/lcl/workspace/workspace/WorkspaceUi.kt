@@ -29,10 +29,17 @@ data class ScaffoldPreview(
     val mode: String,
     val text: String,
     val digest: String,
+    val master: String? = null,
 )
 
+data class TemplateInfo(val id: String, val name: String)
+
 /** A file role the PC's Core 0.3.0 engine defines. */
-data class RoleInfo(val role: String, val label: String)
+data class RoleInfo(
+    val role: String,
+    val label: String,
+    val templates: List<TemplateInfo> = emptyList(),
+)
 
 /** One file of a project, as the PC's engine judged it. */
 data class ReadinessFile(

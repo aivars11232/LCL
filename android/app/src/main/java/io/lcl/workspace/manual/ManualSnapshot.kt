@@ -27,7 +27,7 @@ class ManualSnapshot(
         get() = digest == manifestDigest
 
     /** What the viewer reads: the same shape as the desktop's `/manual/snapshot`. */
-    fun json(): String = buildJsonObject {
+    fun json(linked: List<Pair<String, String>> = emptyList()): String = buildJsonObject {
         put("version", version)
         put("digest", digest)
         put(
@@ -38,6 +38,19 @@ class ManualSnapshot(
                         buildJsonObject {
                             put("name", name)
                             put("text", bytes.toString(Charsets.UTF_8))
+                        }
+                    )
+                }
+            },
+        )
+        put(
+            "linked",
+            buildJsonArray {
+                linked.forEach { (name, text) ->
+                    add(
+                        buildJsonObject {
+                            put("name", name)
+                            put("text", text)
                         }
                     )
                 }

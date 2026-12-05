@@ -23,6 +23,26 @@ class LocalProjectsTest {
     private val local by lazy { LocalProjects(root) }
 
     @Test
+    fun a_sample_copy_preserves_existing_projects_and_is_published_only_when_complete() {
+        val existing = local.create("LCL Samples")
+        val old = local.createFile(existing.name, "mine.lcl", "My existing text\n")
+        assertThrows(java.io.IOException::class.java) {
+            local.createSampleProject { path ->
+                if (path == "examples/02/hello.lcl") throw java.io.IOException("asset unreadable")
+                "first source\n"
+            }
+        }
+        assertEquals(listOf("LCL Samples"), root.list()!!.toList())
+        val copy = local.createSampleProject { path -> "source: $path\n" }
+        assertEquals("LCL Samples 2", copy.name)
+        assertEquals(old, local.read(existing.name, "mine.lcl"))
+        assertEquals(
+            "source: workflow/security.lcl\n",
+            local.read(copy.name, "workflow/security.lcl").text,
+        )
+    }
+
+    @Test
     fun a_project_its_folders_and_files_are_made_offline_and_listed_one_folder_at_a_time() {
         assertEquals(emptyList<String>(), local.projects().map { it.name })
         val alpha = local.create("Alpha")

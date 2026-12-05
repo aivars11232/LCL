@@ -1,5 +1,6 @@
 package io.lcl.workspace.local
 
+import io.lcl.workspace.manual.BundledSamples
 import io.lcl.workspace.remote.long
 import io.lcl.workspace.remote.sha256Hex
 import io.lcl.workspace.remote.str
@@ -98,11 +99,33 @@ class LocalProjects(private val root: File, private val maxSyncItems: Int = MAX_
     }
         .getOrDefault(false)
 
+    @Synchronized
     fun create(name: String): LocalProject {
         val dir = projectDir(name)
         if (dir.exists()) throw LocalRefused("$name already exists on this phone")
         if (!dir.mkdir()) throw LocalRefused("$name could not be created on this phone")
         return LocalProject(name)
+    }
+
+    /** Publish one editable copy after every bundled document has been read and written. */
+    @Synchronized
+    fun createSampleProject(read: (String) -> String): LocalProject {
+        val name =
+            generateSequence(1) { it + 1 }
+                .map { if (it == 1) "LCL Samples" else "LCL Samples $it" }
+                .first { !projectDir(it).exists() }
+        val staging = Files.createTempDirectory(root.toPath(), ".samples-").toFile()
+        try {
+            for (path in BundledSamples.projectFiles) {
+                val file = File(staging, path)
+                file.parentFile?.mkdirs()
+                replace(file, read(path))
+            }
+            Files.move(staging.toPath(), projectDir(name).toPath())
+            return LocalProject(name)
+        } finally {
+            if (staging.exists()) staging.deleteRecursively()
+        }
     }
 
     /** Remove a whole project from the phone. Explicit, and only ever asked for by the person. */

@@ -2,23 +2,22 @@
 
 Repository: [aivars11232/LCL](https://github.com/aivars11232/LCL).
 
-This directory catalogs the eight workflow libraries supplied in
-`/mnt/F/workflow_rules/`. The `.lcl` files are byte-for-byte copies: their
-wording, identifiers, versions and **planned, not adopted** status are preserved.
-They contain 42 entries: 41 `kind.term` definitions and one `kind.constant`.
-
-The approved change adds this catalog to the repository. It does not adopt
-every entry as mandatory LCL development policy or update the installed
-application's New Project templates. The approval and scope are recorded in
-[ADOPTION.md](ADOPTION.md).
+This directory catalogs eight workflow libraries. Rule selection was updated
+in place to `1.2.0` using the supplied revision. The catalog contains 50
+entries, including 49 `kind.term` definitions and one `kind.constant`. The
+libraries retain their **planned, not adopted** status. See [ADOPTION.md](ADOPTION.md)
+for the original import and its approval.
 
 ## Finding a rule
 
 - [INDEX.md](INDEX.md) accounts for every entry, its proposed evidence and its
   relationship to the existing Ivory workflow.
+- [Rule discovery and indexing](INDEX.md#rule-discovery-and-indexing) links to
+  the entries for finding authorized rule sources, recording triggers, and
+  verifying that the index is current.
 - [ADOPTION.md](ADOPTION.md) explains adoption, conflicting requirements and
   the decisions recorded for this import.
-- [SHA256SUMS.txt](SHA256SUMS.txt) pins the eight supplied library files.
+- [SHA256SUMS.txt](SHA256SUMS.txt) pins the current eight library files.
 
 The order below places selection first, then the proposed always-on sets,
 then the triggered sets. It is a catalog order, not an instruction to load all
@@ -26,7 +25,7 @@ sets into every agent session.
 
 | Order | Category and source | Entries | Proposed applicability after adoption |
 | --- | --- | ---: | --- |
-| 1 | [Rule selection](rule_selection.lcl) | 11 | Selects sets, declares them in the plan and governs loading after approval. |
+| 1 | [Rule selection](rule_selection.lcl) | 19 | Discovers and indexes authorized sources, matches written triggers, and verifies selection as the task changes. |
 | 2 | [Security](security.lcl) | 6 | Always on, alongside the project's core rules. |
 | 3 | [AI process](ai_process.lcl) | 3 | Always on, alongside the project's core rules. |
 | 4 | [Fixes](fixes.lcl) | 5 | Fixes a bug, a failing check or a reported issue. |
@@ -34,18 +33,17 @@ sets into every agent session.
 | 6 | [Readability](readability.lcl) | 6 | Adds or changes code, interfaces, folder structure or project terms. |
 | 7 | [Release and maintenance](release.lcl) | 5 | Is a release step, or changes packaging, versions, the changelog, licences or install, update and uninstall steps. |
 | 8 | [Community and privacy](community.lcl) | 2 | Touches public project files, issues or labels, or anything that collects or sends user data. |
-| | **Total** | **42** | |
+| | **Total** | **50** | |
 
-The project's core rules are existing project-owned instructions; they are
-not a ninth supplied library. The source of the selection procedure is
-[rule_selection.lcl](rule_selection.lcl), version `1.1.0`. Under that proposal,
-uncertain triggers apply and are declared in the plan; dropping a selected
-set requires an owner ruling in the project's decisions log.
+The project's core rules are existing project-owned instructions. The
+[selection procedure](rule_selection.lcl) calls for checking written
+triggers throughout the task and reading the complete current source of
+each selected set before its requirements apply to an action.
 
 ## LCL representation and limits
 
 All eight files declare LCL Core `0.1.0` and `KIND: kind.library`. The selector's
-specification version is `1.1.0`; the other specification versions are `1.0.0`.
+specification version is `1.2.0`. The other specification versions are `1.0.0`.
 These versions must be kept distinct from the LCL application version and from
 Core `0.3.0` workflow Masters.
 
@@ -84,7 +82,7 @@ IMPORT:
     ID: import.selection
     SOURCE: PATH("rule_selection.lcl")
     NAMESPACE: selection_policy
-    VERSION: "1.1.0"
+    VERSION: "1.2.0"
     AUTHORITY: 700
 
 IMPORT:
@@ -111,11 +109,14 @@ for example `REF(security_policy.security.least_privilege)`. The library's
 SPECIFICATION ID is not an extra namespace prefix. An import makes the
 definition available; project adoption still needs its own recorded ruling.
 
-After the owner approves a task's selected sets, supply those sources to the
-agent as the adopted procedure requires. Agent context loading and the LCL
-engine's native import loading are separate operations. In a session governed
-by staged loading, do not attach the full catalog or INDEX as initial context;
-it exposes the triggered sets before the approval checkpoint.
+In an adopting project, make the authorized source metadata available for
+discovery. Check the index against current sources, then read the complete
+source for each matching set before the work it governs. Repeat the trigger
+check as the task changes. See [staged loading](rule_selection.lcl#L76),
+[index refresh](rule_selection.lcl#L100), and
+[late activation](rule_selection.lcl#L112). LCL imports resolve library
+definitions. The agent follows the selection procedure under the project's
+adoption and authorization.
 
 These standalone libraries are not `kind.part.rules` Masters. Integrating
 them into the Core `0.3.0` Ivory project would need role-compatible templates

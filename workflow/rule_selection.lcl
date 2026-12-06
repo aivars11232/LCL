@@ -4,26 +4,26 @@ LCL:
 SPECIFICATION:
     ID: workflow.rule_selection
     NAME: "Workflow master rule: how rule sets are selected for a task"
-    VERSION: "1.1.0"
+    VERSION: "1.2.0"
     KIND: kind.library
     AUTHORITY: 700
-    DESCRIPTION: "The master rule for the workflow rule folder. It decides which rule sets apply to a task: always-on sets apply to every task, the other sets apply when their written trigger matches, the agent declares its selection in the plan for approval, and triggered sets are loaded only after that approval. Authority 700 places it above the rule sets it selects, which declare the default 500. Status: planned, not adopted."
+    DESCRIPTION: "Master rule for discovering, indexing, selecting, loading and retaining authorized workflow rule sets. Default rules remain independently active; additional adopted sets apply whenever their written triggers match. Authority 700 governs selection, not permission grants or overrides of higher authority. Status: planned, not adopted."
 
 COMMENT:
-    CONTENT: "Selection is by written trigger, never by the agent's judgement of what is convenient. Tool note: LCL has WHEN for conditions, but the current lcl does not evaluate WHEN on rule clauses (users manual, chapter 12.3), so these triggers are terms the AI must honour, not conditions the engine enforces."
+    CONTENT: "Selection is by written triggers, never convenience. The index is derived from authorized sources and does not replace them. The current LCL engine does not evaluate WHEN on rule clauses (users manual, chapter 12.3); the requirements in this library are agent-executed policy terms, not native automatic enforcement. Project adoption and the applicable authority and reading order remain required."
 
 DEFINE:
     ID: selection.master_rule
     KIND: kind.term
-    MEANING: "For every task, apply all always-on rule sets, plus every rule set whose trigger matches the task. Never select rule sets by judgement alone."
-    DESCRIPTION: "SEL-01. Why: an agent choosing rules by judgement drops them where they are inconvenient, which is often where they matter most. Check (manual): the plan lists the selected rule sets with the trigger of each."
+    MEANING: "For every authorized task, obey the independently active default and project core rules. Discover and index additional adopted rule sets, then apply every set whose written trigger matches the task or any in-scope action. Never select by convenience or treat the index as a substitute for reading applicable rules."
+    DESCRIPTION: "SEL-01. Why: prevents arbitrary omission of relevant rules. Check: the task plan and activation record identify every applicable set and its source trigger."
 
 DEFINE:
     ID: selection.always_on
     KIND: kind.constant
     TYPE: LIST[STRING]
     VALUE: ["project core rules", "workflow.security", "workflow.ai_process"]
-    DESCRIPTION: "SEL-02. Rule sets that apply to every task with no trigger: the project's own core rules (evidence, scope, one commit per piece), security, and AI process."
+    DESCRIPTION: "SEL-02. Existing default rule sets apply without any trigger: the project's own core rules (evidence, scope, one commit per piece), security, and AI process, as adopted by the project. This list records the existing defaults; the master rule does not activate, deactivate or supersede them. Additional independently mandated default rules remain active."
 
 DEFINE:
     ID: selection.trigger_fixes
@@ -58,23 +58,71 @@ DEFINE:
 DEFINE:
     ID: selection.declare_in_plan
     KIND: kind.term
-    MEANING: "Before any work, the plan lists every rule set that applies and, for each triggered set, the trigger that matched. The owner approves that list together with the plan."
-    DESCRIPTION: "SEL-08. Why: an undeclared selection cannot be checked afterwards. Check (manual): the approved plan contains the list."
+    MEANING: "Before task execution, record every applicable set and the matching or uncertain trigger for each selected conditional set. One authorization for the task or explicit task range covers the in-scope plan, selection, execution, verification, repairs and acceptance unless a higher-authority requirement reserves a decision. Do not request separate routine approval for rule selection or loading. Record later activations before the affected action."
+    DESCRIPTION: "SEL-08. Why: selection must be auditable without unnecessary approval loops. Check: the task record contains the initial selection, authorization scope and subsequent additions. Escalate only unresolved blockers, missing authority or decisions not delegated."
 
 DEFINE:
     ID: selection.when_in_doubt
     KIND: kind.term
-    MEANING: "When it is unclear whether a trigger matches, the rule set applies, and the plan says so."
-    DESCRIPTION: "SEL-09. Why: a wrongly applied rule costs a little time; a wrongly skipped one can cost a release."
+    MEANING: "When it is unclear whether an adopted set with a known written trigger matches, apply the set and record the uncertainty. Missing, invalid or conflicting trigger definitions are not ordinary matching uncertainty; resolve them under SEL-13 before affected work. Applying a rule never expands task scope or grants permissions."
+    DESCRIPTION: "SEL-09. Why: conservative selection prevents convenient omission. Check: the record identifies uncertain matches and shows that their sets were loaded and followed."
 
 DEFINE:
     ID: selection.no_silent_drop
     KIND: kind.term
-    MEANING: "A selected rule set cannot be dropped during the task. Dropping one needs the owner's ruling, recorded in the decisions log."
-    DESCRIPTION: "SEL-10. Why: stops rules disappearing mid-task when they become inconvenient. Check (manual): the completion report lists the same rule sets as the approved plan, or names the logged ruling."
+    MEANING: "A selected rule set remains selected through task acceptance even if its trigger later stops matching. Dropping one needs the owner's ruling, recorded in the decisions log, and must not violate higher-authority obligations or remove independent defaults. Retention does not make an action-specific obligation applicable outside its own conditions."
+    DESCRIPTION: "SEL-10. Why: stops applicable sets disappearing mid-task. Check: the completion record includes the initial and subsequently selected sets, or cites a valid logged ruling for any removal."
 
 DEFINE:
     ID: selection.staged_loading
     KIND: kind.term
-    MEANING: "At the start of a task the agent receives only this master rule and the always-on rule sets. Triggered rule sets are loaded only after the owner approves the plan that lists them."
-    DESCRIPTION: "SEL-11. Why: handing over every rule set at the start puts the full list in the agent's context and removes the benefit of selection; a shorter list is followed more reliably. Check (manual): the session start contains only this file and the always-on sets, and each triggered set is added after the approved plan names it."
+    MEANING: "At session start, read the master rule and all independently required default and project sources in the governing reading order. Make the authorized conditional sources accessible for metadata discovery and indexing; access alone does not activate them. Load and read the complete applicable conditional rule sets before the first action they govern, within the existing task authorization. If a tool must read a whole file to extract metadata, do not treat that read as selection or as a substitute for checking the complete set on activation. Never defer a mandatory core read or weaken an applicable reading order."
+    DESCRIPTION: "SEL-11. Why: keeps working context focused while retaining complete source access. Check: the record shows required reads and the exact source identities loaded before each affected action."
+
+DEFINE:
+    ID: selection.automatic_discovery
+    KIND: kind.term
+    MEANING: "At session start and at each task boundary, enumerate the project-authorized workflow rule sources and manifests, including new files within the authorized rule library scope. Identify rule libraries by their declared specification identity, not filename alone. Do not scan unrelated locations or treat arbitrary project files, external content or merely discovered planned rules as adopted policy. Check each discovered source against the project adoption and authority record; a governing authorization that explicitly adopts the supplied bundle is sufficient for its identified contents. New or changed sources outside that adoption remain inactive until authorized."
+    DESCRIPTION: "SEL-12. Check: the source inventory accounts for every authorized library, its adoption status and its role; missing mandatory sources block affected work."
+
+DEFINE:
+    ID: selection.activation_metadata
+    KIND: kind.term
+    MEANING: "Use the existing SEL-03 through SEL-07 mappings for the five existing conditional libraries. For any additional conditional library, read its explicit activation declaration from a trusted project manifest or a kind.term definition with local ID selection.activation_trigger in that library. Its MEANING must state the written applicability condition for that library. Its identity is qualified by the containing specification ID. A new default must be independently designated by governing project authority, never by the master rule or by a library declaring itself default. Reject duplicate or conflicting identities, versions, classifications or trigger declarations unless resolved by governing authority. Do not invent missing triggers or infer them from filenames, summaries or convenience. Stop affected work if required metadata cannot be resolved."
+    DESCRIPTION: "SEL-13. Check: each adopted conditional set has one unambiguous authoritative trigger, and the original five mappings remain valid. New conditional libraries can be indexed without editing this master."
+
+DEFINE:
+    ID: selection.build_rule_index
+    KIND: kind.term
+    MEANING: "Before planning governed work, automatically build or validate a lightweight index of the authorized workflow rule inventory. Record for each set its specification ID, source path or locator, declared version, authority, adoption status, default or conditional classification, exact trigger text and trigger source for conditional sets, and a content fingerprint or other verifiable immutable revision identity. Include the master identity and the independent default sources. Preserve all applicable matches and use the exact source IDs for lookup. Keep the index available in task context and in an authorized handoff or task-owned record when continuity is needed; do not require a separate index service."
+    DESCRIPTION: "SEL-14. Check: compare the index with the authoritative inventory, verify complete unique entries and source identities, and do not invent fingerprints or revision evidence."
+
+DEFINE:
+    ID: selection.index_refresh
+    KIND: kind.term
+    MEANING: "At task start, on session resume or agent handoff, before using an index entry for an affected action, and whenever a rule source, manifest, adoption record or authority changes or is suspected stale, verify the relevant source identities and refresh affected index entries. Detect additions, removals, renames, changed versions and content changes, including changes with unchanged version labels. Reevaluate selection against the refreshed index. Do not continue governed work using a stale or unverifiable index. Do not silently substitute, remove or adopt rules during refresh; retain selected obligations under SEL-10 and resolve unauthorized or conflicting changes before affected work."
+    DESCRIPTION: "SEL-15. Check: actual source identities and inventory checks support refresh; newly adopted sources are discoverable and stale mappings cannot authorize actions."
+
+DEFINE:
+    ID: selection.trigger_reevaluation
+    KIND: kind.term
+    MEANING: "Evaluate every adopted conditional trigger against the authorized task during planning and reevaluate before each meaningful action or phase, whenever requirements, implementation, affected files, tools, discoveries, dependencies, risks, failures or planned actions change, and before acceptance. Evaluate the current action and accumulated task context, not only the initial task description. Match all applicable sets, not just the first one; apply SEL-09 to uncertain matches. Use the validated index to retrieve matching sources promptly."
+    DESCRIPTION: "SEL-16. Check: the task record identifies the evaluation checkpoints and new matches, including matches discovered during execution."
+
+DEFINE:
+    ID: selection.late_activation
+    KIND: kind.term
+    MEANING: "When reevaluation identifies a newly applicable adopted rule set, record its trigger and source identity, read its complete current source, resolve conflicts under governing authority, and satisfy its applicable prerequisites before the affected action. Update the task plan and selection record without a separate routine approval when the work remains authorized. Review completed affected work for missed obligations; perform authorized repairs and actual verification before continuing or accepting. If an obligation cannot be satisfied, a conflict remains unresolved or scope must expand, stop the affected work and report the blocker."
+    DESCRIPTION: "SEL-17. Check: activation precedes the governed action; any earlier affected work is rechecked with evidence, and no new set is silently skipped."
+
+DEFINE:
+    ID: selection.selection_verification
+    KIND: kind.term
+    MEANING: "Before acceptance, verify the final source inventory and index, the independently active default rules, the initial and accumulated conditional selections, each applicable trigger, required source reads, and evidence for the obligations of all selected sets. Verify that late activations and any authorized removals are accounted for. A missing required source, unresolved conflict, unverified mandatory obligation or incomplete required evidence prevents successful acceptance. Carry forward verified index identities and outstanding selection obligations on handoff; the receiving agent must revalidate them."
+    DESCRIPTION: "SEL-18. Check: the completion record reconciles source identities, initial and late selections, and actual required verification results. No synthetic or assumed pass is permitted."
+
+DEFINE:
+    ID: selection.enforcement_boundary
+    KIND: kind.term
+    MEANING: "Execute and verify this selection procedure with the available authorized agent tools. A natural-language term, a successful LCL syntax validation or the presence of an index does not establish native trigger execution or workflow compliance. If required discovery, source verification, retrieval or checks cannot actually be performed, record the limitation and stop affected work rather than fabricate success. Native engine or host enforcement may replace an agent-executed step only when its behavior and coverage are actually verified and the governing policy permits it."
+    DESCRIPTION: "SEL-19. Check: distinguish actual tool evidence, agent policy compliance and native enforcement; never claim an automated runtime gate exists merely because this library describes it."

@@ -2,10 +2,13 @@
 
 Repository: [aivars11232/LCL](https://github.com/aivars11232/LCL).
 
-All 42 entries below remain **planned, not adopted**. Evidence describes what
-an adopting project would have to provide, not checks completed by this
-catalog import. The linked `.lcl` definition is the source of the full wording
-and its reason. There are 41 terms and one list constant, `SEL-02`.
+All 50 entries below remain **planned, not adopted**. Evidence describes what
+an adopting project would have to provide. Follow each link to the full rule
+wording and its rationale. There are 49 terms and one list constant, `SEL-02`.
+
+For rule discovery and indexing, start with [SEL-12 through SEL-15](#rule-discovery-and-indexing).
+For triggers that become applicable during a task, see
+[SEL-16 and SEL-17](#trigger-reevaluation-and-verification).
 
 ## Reading the overlap column
 
@@ -20,25 +23,43 @@ Use the full definition ID when citing a new entry. In particular,
 here) is distinct from `ivory-security/SEC-01`. Short labels alone are ambiguous.
 See [adoption and conflicts](ADOPTION.md) before combining policies.
 
-## 1. Rule selection: 11 entries
+## 1. Rule selection (19 entries)
 
 Source: [workflow.rule_selection](rule_selection.lcl), specification version
-`1.1.0`, authority 700. `SEL-02` is a `LIST[STRING]` constant; the other ten
-entries are terms. This category governs proposed applicability and loading.
+`1.2.0`, authority 700. `SEL-02` is a `LIST[STRING]` constant. The remaining
+18 entries are terms covering applicability, indexing, loading and verification.
 
 | Entry | Definition ID | Requirement and proposed evidence | Existing Ivory relationship |
 | --- | --- | --- | --- |
-| [SEL-01](rule_selection.lcl#L15) | `selection.master_rule` | Apply all always-on sets plus every matching triggered set; manually check the plan's selection and triggers. | Refines `ivory-task-001/TASK-02`; selection is by written triggers. |
-| [SEL-02](rule_selection.lcl#L21) | `selection.always_on` | Constant: project core rules, `workflow.security`, `workflow.ai_process`. | Adds an explicit set list to the existing core policies. |
+| [SEL-01](rule_selection.lcl#L15) | `selection.master_rule` | Follow independently active rules, index authorized adopted sets, and apply every matching written trigger. Check the selection and source triggers. | Refines `ivory-task-001/TASK-02`. |
+| [SEL-02](rule_selection.lcl#L21) | `selection.always_on` | Records project core rules, `workflow.security`, and `workflow.ai_process` as adopted by the project. Independently mandated rules remain active. | Records the existing default sets. |
 | [SEL-03](rule_selection.lcl#L28) | `selection.trigger_fixes` | Fixes trigger: a bug, failing check or reported issue. | Relates to `ivory-usage/USE-05`; makes applicability explicit. |
 | [SEL-04](rule_selection.lcl#L34) | `selection.trigger_testing` | Testing trigger: code, tests, check-command or CI additions or changes. | Relates to `ivory-checks/CHECK-02`. |
 | [SEL-05](rule_selection.lcl#L40) | `selection.trigger_readability` | Readability trigger: code, interfaces, folder structure or project terms. | Relates to `ivory-code-hygiene/CLEAN-01` and `CLEAN-02`. |
 | [SEL-06](rule_selection.lcl#L46) | `selection.trigger_release` | Release trigger: release work, packaging, versions, changelog, licences or installation lifecycle. | Adds a dedicated release selection category; existing Git authority still applies. |
 | [SEL-07](rule_selection.lcl#L52) | `selection.trigger_community` | Community trigger: public project files, issues, labels or user-data collection or transmission. | Extends the public-input and data boundaries in `ivory-security/SEC-03` and `SEC-04`. |
-| [SEL-08](rule_selection.lcl#L58) | `selection.declare_in_plan` | Declare selected sets and matching triggers before work; owner approves them with the plan. Manual record. | Refines `ivory-task-001/TASK-02`. |
-| [SEL-09](rule_selection.lcl#L64) | `selection.when_in_doubt` | Apply an uncertain trigger and say so in the plan. Manual selection record. | Adds an explicit uncertainty rule; no convenience-based omission. |
-| [SEL-10](rule_selection.lcl#L70) | `selection.no_silent_drop` | Keep selected sets through completion; dropping one needs a logged owner ruling. Manual comparison. | Relates to `ivory-authority/AUTH-03` and `AUTH-06`. |
-| [SEL-11](rule_selection.lcl#L76) | `selection.staged_loading` | Start with selector and always-on sets; supply triggered sets after plan approval. Manual context record. | Conflicts with unconditional reading of every required part in `ivory-read-order/READ-01`; needs an adopted manifest amendment. |
+| [SEL-08](rule_selection.lcl#L58) | `selection.declare_in_plan` | Record applicable sets, trigger matches or uncertainties, authorization scope, and in-scope additions. | Refines `ivory-task-001/TASK-02`. |
+| [SEL-09](rule_selection.lcl#L64) | `selection.when_in_doubt` | Apply and record an uncertain match for a known trigger. Resolve missing, invalid, or conflicting declarations as metadata issues. | Makes uncertainty about trigger matches explicit. |
+| [SEL-10](rule_selection.lcl#L70) | `selection.no_silent_drop` | Keep selected sets through acceptance. Removing a set requires a logged owner ruling within governing authority. | Relates to `ivory-authority/AUTH-03` and `AUTH-06`. |
+| [SEL-11](rule_selection.lcl#L76) | `selection.staged_loading` | Follow the governing reading order for required sources, discover conditional metadata, and read each selected source before governed work. | Uses the governing reading order for required sources. |
+
+### Rule discovery and indexing
+
+| Entry | Definition ID | Requirement and proposed evidence |
+| --- | --- | --- |
+| [SEL-12](rule_selection.lcl#L82) | `selection.automatic_discovery` | Enumerate authorized rule libraries and manifests at session start and task boundaries. Record each source's role and adoption status. |
+| [SEL-13](rule_selection.lcl#L88) | `selection.activation_metadata` | Keep the five existing trigger mappings. Use an unambiguous authoritative activation declaration for each additional adopted conditional library. |
+| [SEL-14](rule_selection.lcl#L94) | `selection.build_rule_index` | Build or validate a lightweight index against the authorized inventory. Track each set's specification ID, source, version, authority, adoption status, activation, and verifiable source identity. |
+| [SEL-15](rule_selection.lcl#L100) | `selection.index_refresh` | Check and refresh the index at task start, resume or handoff, before using an entry, and after changes to governing sources or authority. |
+
+### Trigger reevaluation and verification
+
+| Entry | Definition ID | Requirement and proposed evidence |
+| --- | --- | --- |
+| [SEL-16](rule_selection.lcl#L106) | `selection.trigger_reevaluation` | Recheck written triggers before meaningful work and when the task changes. Record the checkpoints and any additional matches. |
+| [SEL-17](rule_selection.lcl#L112) | `selection.late_activation` | Record the new match, read the current source, and meet its requirements before the affected action. Recheck earlier affected work when needed. |
+| [SEL-18](rule_selection.lcl#L118) | `selection.selection_verification` | Reconcile the final inventory, default and conditional selections, source reads, and actual verification evidence before acceptance. |
+| [SEL-19](rule_selection.lcl#L124) | `selection.enforcement_boundary` | Record what agent tools actually checked and where the engine provides native enforcement. |
 
 ## 2. Security: 6 entries
 

@@ -79,6 +79,13 @@ fun versionCodeOf(version: String): Int {
     return code.toInt()
 }
 
+val productVersion = providers.fileContents(rootProject.layout.projectDirectory.file("../impl/Cargo.toml"))
+    .asText.map { manifest ->
+        val workspace = manifest.substringAfter("[workspace.package]", "").substringBefore("\n[")
+        val version = Regex("(?m)^version\\s*=\\s*\"([^\"]+)\"").find(workspace)
+        requireNotNull(version) { "impl/Cargo.toml has no workspace package version" }.groupValues[1]
+    }
+
 android {
     namespace = "io.lcl.workspace"
     compileSdk = 37
@@ -95,7 +102,7 @@ android {
         // PATCH, so 0.9.0 is 9000), which grows whenever the version does.
         // The properties let a build (or the update test in tools/e2e.sh)
         // set both without editing this file.
-        versionName = providers.gradleProperty("lclVersionName").orNull ?: "1.0.2"
+        versionName = providers.gradleProperty("lclVersionName").orElse(productVersion).get()
         versionCode =
             providers.gradleProperty("lclVersionCode").orNull?.toInt()
                 ?: versionCodeOf(versionName!!)

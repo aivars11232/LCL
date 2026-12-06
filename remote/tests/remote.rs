@@ -1335,6 +1335,20 @@ fn projects_trees_and_both_endings_are_served() {
     );
     assert_eq!(status, 200);
     assert_eq!(ids_of(&docs), vec!["docs/planning", "docs/rules.lcl"]);
+    let (status, grouped) = client.request("topic_files", &format!("\"project\":\"{project}\""));
+    assert_eq!(status, 200, "{grouped:?}");
+    let paths = grouped.get("paths").and_then(Json::as_array).unwrap();
+    assert_eq!(
+        paths
+            .iter()
+            .map(|path| path.as_str().unwrap())
+            .collect::<Vec<_>>(),
+        ["classic.lcl", "docs/rules.lcl", "shared.lcl.txt"]
+    );
+    assert_eq!(
+        grouped.get("truncated").and_then(Json::as_bool),
+        Some(false)
+    );
     for bad in ["../escaped", "/tmp/escaped", ".hidden", "docs/planning"] {
         let (status, _) = client.request(
             "mkdir",

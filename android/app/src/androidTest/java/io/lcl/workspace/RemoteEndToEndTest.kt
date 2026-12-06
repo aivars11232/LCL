@@ -347,6 +347,7 @@ class RemoteEndToEndTest {
         rule.onNodeWithTag("new_name").performTextClearance()
         rule.onNodeWithTag("new_name").performTextInput("house_rules")
         rule.onNodeWithTag("new_role").performClick()
+        rule.onNodeWithTag("topic:workflow").performClick()
         rule.onNodeWithTag("role_choice:kind.part.rules").performClick()
         // Create is offered only once the PC's exact starting text is shown,
         // and the PC creates the file only from that text (C03-AUDIT-04).

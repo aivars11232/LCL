@@ -12,6 +12,8 @@
 
 use crate::http::Response;
 use lcl_protocol::json::{Node, Object};
+use lcl_protocol::topics;
+use std::fmt::Write as _;
 
 include!(concat!(env!("OUT_DIR"), "/manual_files.rs"));
 
@@ -62,6 +64,57 @@ pub fn page(token: &str) -> Response {
     )
 }
 
+fn named_page(name: &str, text: &str) -> Node {
+    Object::new()
+        .with("name", Node::string(name))
+        .with("text", Node::string(text))
+        .into()
+}
+
+fn linked_pages() -> Vec<Node> {
+    let mut examples =
+        String::from("# Examples\n\n- [Workflow rules](workflow/)\n\n## Examples\n\n");
+    let mut workflow = String::from("# Workflow rules\n");
+    let mut solutions = format!("{SOLUTIONS}\n\n## Solution files\n\n");
+    let mut pages = Vec::new();
+    for (path, text) in LINKED_INPUTS {
+        let name = path.rsplit('/').next().unwrap_or(path);
+        let shown = path.split_once('/').map_or(*path, |(_, relative)| relative);
+        if path.starts_with("examples/") {
+            writeln!(examples, "- [{shown}]({path})").unwrap();
+        } else if path.starts_with("solutions/") {
+            writeln!(solutions, "- [{shown}]({path})").unwrap();
+        }
+        pages.push(named_page(
+            path,
+            &format!("# {name}\n\n~~~lcl\n{}\n~~~\n", text.trim_end_matches('\n')),
+        ));
+    }
+    let rules = LINKED_INPUTS
+        .iter()
+        .filter(|(path, _)| path.starts_with("workflow/"));
+    for topic in topics::all() {
+        let files = rules
+            .clone()
+            .filter(|(path, _)| topics::by_path(path).is_some_and(|group| group.id == topic.id))
+            .collect::<Vec<_>>();
+        if !files.is_empty() {
+            writeln!(workflow, "\n## {}\n", topic.label).unwrap();
+            for (path, _) in files {
+                let name = path.rsplit('/').next().unwrap_or(path);
+                writeln!(workflow, "- [{name}]({path})").unwrap();
+            }
+        }
+    }
+    pages.extend([
+        named_page("examples/", &examples),
+        named_page("workflow/", &workflow),
+        named_page("solutions/", &solutions),
+        named_page("solutions/README.md", &solutions),
+    ]);
+    pages
+}
+
 /// `GET /manual/snapshot`: the whole manual in one reply.
 pub fn snapshot() -> Response {
     Response::json(
@@ -70,13 +123,9 @@ pub fn snapshot() -> Response {
             .with("digest", Node::string(embedded_digest()))
             .with(
                 "files",
-                Node::array(FILES.iter().map(|(name, text)| {
-                    Object::new()
-                        .with("name", Node::string(*name))
-                        .with("text", Node::string(*text))
-                        .into()
-                })),
+                Node::array(FILES.iter().map(|(name, text)| named_page(name, text))),
             )
+            .with("linked", Node::array(linked_pages()))
             .pretty(),
     )
 }

@@ -18,6 +18,7 @@ import io.lcl.workspace.update.GitHubReleases
 import io.lcl.workspace.update.PackageInstallerApk
 import io.lcl.workspace.update.TrustedKey
 import io.lcl.workspace.update.UpdateController
+import io.lcl.workspace.workspace.ContentTopics
 import io.lcl.workspace.workspace.WorkspaceController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -62,8 +63,12 @@ class AppContainer(context: Context) {
         )
     /** Projects on this phone: app-private files, never cache. */
     val localProjects = LocalProjects(java.io.File(context.filesDir, "local-projects"))
+    private val topics =
+        context.assets.open("manual/${ContentTopics.ASSET}").bufferedReader().use {
+            ContentTopics.parse(it.readText())
+        }
     val workspace =
-        WorkspaceController(connection, scope, local = localProjects) { path ->
+        WorkspaceController(connection, scope, local = localProjects, topics = topics) { path ->
             context.assets.open("manual/$path").bufferedReader().use { it.readText() }
         }
     /** The pairing attempt, which outlives the Pair screen. */

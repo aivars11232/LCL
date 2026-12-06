@@ -1,0 +1,37 @@
+[
+  {
+    "id": "workflow",
+    "label": "Workflow",
+    "names": ["rule_selection", "rules", "authority", "agents", "read_order", "usage", "ai_process", "stop_conditions"]
+  },
+  {
+    "id": "security",
+    "label": "Security & Privacy",
+    "names": ["security", "privacy", "community"]
+  },
+  {
+    "id": "quality",
+    "label": "Quality & Testing",
+    "names": ["code_hygiene", "fixes", "readability", "checks", "testing"]
+  },
+  {
+    "id": "project_setup",
+    "label": "Project Setup",
+    "names": ["description", "context", "definitions", "bindings", "contracts", "resources", "reusability", "data", "output", "project"]
+  },
+  {
+    "id": "delivery",
+    "label": "Delivery",
+    "names": ["git_policy", "handoff", "release"]
+  },
+  {
+    "id": "tasks",
+    "label": "Tasks",
+    "names": ["task"]
+  },
+  {
+    "id": "examples",
+    "label": "Examples",
+    "names": ["solutions"]
+  }
+]

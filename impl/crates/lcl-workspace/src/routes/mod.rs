@@ -217,6 +217,7 @@ impl Routes {
             }
             ("GET", "/app.css") => Response::css(APP_CSS),
             ("GET", "/app.js") => Response::javascript(APP_JS),
+            ("GET", "/topics.json") => Response::json(lcl_protocol::topics::CATALOG.to_string()),
             // Both are stamped with the session token by the page that
             // references them, exactly as the stylesheet and script are, so
             // they pass the same three gates as every other request. A browser
@@ -226,6 +227,9 @@ impl Routes {
             ("GET", "/brand/lcl-icon-32.png") => Response::png(BRAND_ICON_PNG),
 
             ("GET", "/api/session") => self.session(&workspace),
+            ("GET", "/api/tree") if request.param("topics") == Some("1") => {
+                self.topic_files(&workspace)
+            }
             ("GET", "/api/tree") => self.tree(&workspace, request),
             ("POST", "/api/tree/folder") => self.create_folder(&workspace, request),
             ("GET", "/api/document") => self.read_document(&workspace, request),

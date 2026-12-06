@@ -46,6 +46,8 @@ data class TreeRow(
     val folded: Boolean,
     /** Not an entry: the note under a folder whose listing the PC cut short. */
     val note: String? = null,
+    /** A topic header represents a view of files, with no path to remove. */
+    val virtual: Boolean = false,
 )
 
 /**

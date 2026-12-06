@@ -35,6 +35,7 @@ import io.lcl.workspace.AppContainer
 import io.lcl.workspace.connection.ConnectionState
 import io.lcl.workspace.data.PcRecord
 import io.lcl.workspace.manual.BundledSamples
+import io.lcl.workspace.workspace.ContentTopics
 import java.text.DateFormat
 import java.util.Date
 import kotlinx.coroutines.launch
@@ -235,6 +236,7 @@ fun HomeScreen(
     }
     if (makingLocal) {
         NewLocalProjectDialog(
+            topics = container.workspace.topics,
             onCreate = { name, groups ->
                 container.workspace.createLocalProject(name, groups).also {
                     if (it) onOpenWorkspace()
@@ -246,6 +248,7 @@ fun HomeScreen(
     if (makingPc && state is ConnectionState.Connected) {
         NewPcProjectDialog(
             projects = workspace.projects.filterNot { it.local },
+            topics = container.workspace.topics,
             preview = container.workspace::previewPcProject,
             create = { plan ->
                 container.workspace.createPcProject(plan).also { if (it) onOpenWorkspace() }
@@ -311,6 +314,7 @@ private fun Section(
 /** A new project on this phone: one folder under the app's own storage, named here. */
 @Composable
 fun NewLocalProjectDialog(
+    topics: ContentTopics,
     onCreate: suspend (String, Set<BundledSamples.Group>) -> Boolean,
     onDismiss: () -> Unit,
 ) {
@@ -366,6 +370,10 @@ fun NewLocalProjectDialog(
                         Text(group.name)
                     }
                 }
+                TopicFilePreview(
+                    topics,
+                    BundledSamples.groups.filter { it in groups }.flatMap { it.paths },
+                )
             }
         },
         confirmButton = {

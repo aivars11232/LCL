@@ -360,6 +360,26 @@ if (typeof document !== "undefined") {
     }
   }
 
+  function renderCatalog(blocks, parent, file) {
+    let portion = [];
+    let target = parent;
+    for (const block of blocks) {
+      if (block.t === "h" && block.level === 2) {
+        renderBlocks(portion, target, file);
+        portion = [];
+        target = el("details", "catalog-topic");
+        target.id = block.anchor;
+        const label = el("summary");
+        renderInline(inline(block.text), label, file);
+        target.append(label);
+        parent.append(target);
+      } else {
+        portion.push(block);
+      }
+    }
+    renderBlocks(portion, target, file);
+  }
+
   function parsedOf(name) {
     if (!view.parsed.has(name)) {
       const file = view.files.find((f) => f.name === name);
@@ -424,13 +444,19 @@ if (typeof document !== "undefined") {
       renderToc("");
     } else {
       if (where.missing) content.append(el("p", "note", `${where.missing} is not part of the packaged manual.`));
-      renderBlocks(parsedOf(where.file).blocks, content, where.file);
+      const { blocks } = parsedOf(where.file);
+      if (where.file === "workflow/" || where.file === "examples/")
+        renderCatalog(blocks, content, where.file);
+      else renderBlocks(blocks, content, where.file);
       renderToc(where.file);
       document.title = `${titleOf(view.files.find((f) => f.name === where.file))} — LCL Users Manual`;
     }
     const target = where.anchor && document.getElementById(where.anchor);
     const saved = position.scroll[location.hash];
-    if (target) target.scrollIntoView();
+    if (target) {
+      if (target.tagName === "DETAILS") target.open = true;
+      target.scrollIntoView();
+    }
     else window.scrollTo(0, typeof saved === "number" ? saved : 0);
     position.last = location.hash;
     memory.write(position);
@@ -469,7 +495,8 @@ if (typeof document !== "undefined") {
   }
 
   load().then((snapshot) => {
-    view.chapters = snapshot.files;
+    const catalogs = new Set(["workflow/", "examples/", "solutions/README.md"]);
+    view.chapters = snapshot.files.concat((snapshot.linked || []).filter((entry) => catalogs.has(entry.name)));
     view.files = snapshot.files.concat(snapshot.linked || []);
     view.names = view.files.map((f) => f.name);
     view.version = snapshot.version;

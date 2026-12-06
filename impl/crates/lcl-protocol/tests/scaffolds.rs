@@ -300,7 +300,7 @@ fn project_entry_lists_planned_parts_in_order() {
     assert_valid("kind.project", &guided);
 }
 
-/// A new project has one file of every document type, each in its own
+/// A new project has one file of every document type, grouped by topic
 /// folder, and its entry lists them in the read order: description, context,
 /// definitions, rules, contracts, bindings, usage, stop conditions, task,
 /// checks, data, output. Every name takes the chosen ending.
@@ -312,18 +312,18 @@ fn canonical_project_has_every_type_in_read_order() {
             assert_eq!(plan.entry, format!("main{ending}"));
             let paths: Vec<String> = plan.parts.iter().map(|p| p.path.clone()).collect();
             let wanted: Vec<String> = [
-                "description/description",
-                "context/context",
-                "definitions/definitions",
-                "rules/rules",
-                "contracts/contracts",
-                "bindings/bindings",
-                "usage/usage",
-                "stop_conditions/stop_conditions",
+                "project_setup/description",
+                "project_setup/context",
+                "project_setup/definitions",
+                "workflow/rules",
+                "project_setup/contracts",
+                "project_setup/bindings",
+                "workflow/usage",
+                "workflow/stop_conditions",
                 "tasks/task_001",
-                "checks/checks",
-                "data/data",
-                "output/output",
+                "quality/checks",
+                "project_setup/data",
+                "project_setup/output",
             ]
             .iter()
             .map(|p| format!("{p}{ending}"))
@@ -543,8 +543,11 @@ fn invalid_project_file_plan_is_rejected() {
     };
     let cases = [
         (
-            with(&|p| p.parts.push(planned("rules/rules.lcl", "kind.part.rules"))),
-            "names rules/rules.lcl twice",
+            with(&|p| {
+                p.parts
+                    .push(planned("workflow/rules.lcl", "kind.part.rules"))
+            }),
+            "names workflow/rules.lcl twice",
         ),
         (
             with(&|p| p.parts.push(planned("more/rules.lcl", "kind.part.rules"))),

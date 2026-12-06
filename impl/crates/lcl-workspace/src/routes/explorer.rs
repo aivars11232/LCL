@@ -3,6 +3,50 @@
 use super::*;
 
 impl Routes {
+    /// A bounded list of real document paths for the alternate topic view.
+    pub(super) fn topic_files(&self, workspace: &Workspace) -> Response {
+        use crate::project::MAX_CHILDREN;
+        use std::collections::VecDeque;
+
+        if self.is_home() {
+            return Response::error(409, "no project is open");
+        }
+        let mut pending = VecDeque::from([String::new()]);
+        let mut paths = Vec::new();
+        let mut scanned = 0;
+        let mut limited = false;
+        while let Some(folder) = pending.pop_front() {
+            let children = match workspace.children(&folder) {
+                Ok(children) => children,
+                Err(error) => return Response::error(404, &error.to_string()),
+            };
+            limited |= children.truncated;
+            for entry in children.entries {
+                if scanned >= MAX_CHILDREN {
+                    limited = true;
+                    break;
+                }
+                scanned += 1;
+                if entry.directory {
+                    pending.push_back(entry.id);
+                } else {
+                    paths.push(entry.id);
+                }
+            }
+            if scanned >= MAX_CHILDREN {
+                limited |= !pending.is_empty();
+                break;
+            }
+        }
+        paths.sort();
+        Response::json(
+            Object::new()
+                .with("paths", Node::array(paths.iter().map(Node::string)))
+                .with("truncated", Node::Bool(limited))
+                .compact(),
+        )
+    }
+
     /// `GET /api/tree?parent=`: the direct children of one folder of the
     /// project, the root for no `parent`, and nothing below them. Folders
     /// first, then documents, each in name order; every folder, empty or not.

@@ -34,6 +34,7 @@ import io.lcl.workspace.remote.arr
 import io.lcl.workspace.remote.long
 import io.lcl.workspace.remote.obj
 import io.lcl.workspace.remote.str
+import io.lcl.workspace.workspace.ContentTopics
 import io.lcl.workspace.workspace.LclNames
 import io.lcl.workspace.workspace.PcProjectPlan
 import io.lcl.workspace.workspace.ProjectInfo
@@ -131,23 +132,18 @@ internal fun LocalDocumentDialog(
                                 choosing = false
                             },
                         )
-                        for (group in BundledSamples.groups) {
-                            Text(
-                                group.name,
-                                Modifier.padding(12.dp),
-                                style = MaterialTheme.typography.labelLarge,
-                            )
-                            for (path in group.paths) {
-                                DropdownMenuItem(
-                                    text = { Text(BundledSamples.label(path)) },
-                                    onClick = {
-                                        name = path
-                                        asset = path
-                                        choosing = false
-                                    },
-                                    modifier = Modifier.testTag("bundled:$path"),
-                                )
-                            }
+                        val topics = controller.topics
+                        TopicMenuItems(
+                            topics.grouped(
+                                BundledSamples.groups.flatMap { it.paths },
+                                topics::byPath,
+                            ),
+                            name = BundledSamples::label,
+                            tag = { "bundled:$it" },
+                        ) { path ->
+                            name = BundledSamples.destination(path, topics)
+                            asset = path
+                            choosing = false
                         }
                     }
                 }
@@ -195,6 +191,7 @@ internal fun LocalDocumentDialog(
 @Composable
 internal fun NewPcProjectDialog(
     projects: List<ProjectInfo>,
+    topics: ContentTopics,
     preview: suspend (String, String) -> PcProjectPlan?,
     create: suspend (PcProjectPlan) -> Boolean,
     onDismiss: () -> Unit,
@@ -249,12 +246,9 @@ internal fun NewPcProjectDialog(
                     modifier = Modifier.testTag("pc_project_name"),
                 )
                 if (ready != null) {
-                    Text(
-                        ready.files.joinToString("\n"),
-                        Modifier.heightIn(max = 190.dp)
-                            .verticalScroll(rememberScrollState())
-                            .testTag("pc_project_preview"),
-                    )
+                    Column(Modifier.testTag("pc_project_preview")) {
+                        TopicFilePreview(topics, ready.files)
+                    }
                 }
             }
         },
@@ -286,6 +280,7 @@ internal fun NewPcProjectDialog(
 internal fun NewDocumentDialog(
     ending: String,
     roles: List<RoleInfo>,
+    topics: ContentTopics,
     preview: suspend (String, String, String, String?) -> ScaffoldPreview?,
     onCreate: (String, String?, String, String?, String?) -> Unit,
     onDismiss: () -> Unit,
@@ -353,16 +348,14 @@ internal fun NewDocumentDialog(
                                     picking = false
                                 },
                             )
-                            roles.forEach { option ->
-                                DropdownMenuItem(
-                                    text = { Text(option.label) },
-                                    onClick = {
-                                        role = option.role
-                                        master = null
-                                        picking = false
-                                    },
-                                    modifier = Modifier.testTag("role_choice:${option.role}"),
-                                )
+                            TopicMenuItems(
+                                topics.grouped(roles) { topics.byName(it.role) },
+                                name = { it.label },
+                                tag = { "role_choice:${it.role}" },
+                            ) { option ->
+                                role = option.role
+                                master = null
+                                picking = false
                             }
                         }
                     }
@@ -386,16 +379,15 @@ internal fun NewDocumentDialog(
                                             pickingTemplate = false
                                         },
                                     )
-                                    templates.forEach { option ->
-                                        DropdownMenuItem(
-                                            text = { Text(option.name) },
-                                            onClick = {
-                                                master = option.id
-                                                pickingTemplate = false
-                                            },
-                                            modifier =
-                                                Modifier.testTag("template_choice:${option.id}"),
-                                        )
+                                    TopicMenuItems(
+                                        topics.grouped(templates) {
+                                            topics.byName(it.id) ?: role?.let(topics::byName)
+                                        },
+                                        name = { it.name },
+                                        tag = { "template_choice:${it.id}" },
+                                    ) { option ->
+                                        master = option.id
+                                        pickingTemplate = false
                                     }
                                 }
                             }

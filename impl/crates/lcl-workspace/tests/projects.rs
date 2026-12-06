@@ -151,18 +151,18 @@ fn tree(root: &Path) -> std::collections::BTreeMap<String, Vec<u8>> {
 
 const LAYOUT: [&str; 13] = [
     "main",
-    "description/description",
-    "context/context",
-    "definitions/definitions",
-    "rules/rules",
-    "contracts/contracts",
-    "bindings/bindings",
-    "usage/usage",
-    "stop_conditions/stop_conditions",
+    "project_setup/description",
+    "project_setup/context",
+    "project_setup/definitions",
+    "workflow/rules",
+    "project_setup/contracts",
+    "project_setup/bindings",
+    "workflow/usage",
+    "workflow/stop_conditions",
     "tasks/task_001",
-    "checks/checks",
-    "data/data",
-    "output/output",
+    "quality/checks",
+    "project_setup/data",
+    "project_setup/output",
 ];
 
 /// A, B, C, G and I: the chosen folder decides where projects go; each is its
@@ -231,19 +231,19 @@ fn projects_are_real_sibling_folders_in_the_chosen_projects_folder() {
         .iter()
         .map(|e| text(e, "id"))
         .collect();
-    assert!(ids.contains(&"stop_conditions"), "{ids:?}");
+    assert!(ids.contains(&"workflow"), "{ids:?}");
     assert!(ids.contains(&"main.lcl.txt"), "{ids:?}");
     assert!(!ids.iter().any(|id| id.starts_with("Alpha")), "{ids:?}");
     for (folder, id, kind) in [
-        ("rules", "rules/rules.lcl.txt", "kind.part.rules"),
+        ("workflow", "workflow/rules.lcl.txt", "kind.part.rules"),
         (
-            "contracts",
-            "contracts/contracts.lcl.txt",
+            "project_setup",
+            "project_setup/contracts.lcl.txt",
             "kind.part.rules",
         ),
         (
-            "stop_conditions",
-            "stop_conditions/stop_conditions.lcl.txt",
+            "workflow",
+            "workflow/stop_conditions.lcl.txt",
             "kind.part.checks",
         ),
         ("tasks", "tasks/task_001.lcl.txt", "kind.part.task"),
@@ -309,7 +309,7 @@ fn projects_are_real_sibling_folders_in_the_chosen_projects_folder() {
         .any(|e| text(e, "id").contains("Alpha")));
 
     // G: the same name again is refused, and Alpha is untouched.
-    std::fs::write(alpha.join("rules/rules.lcl.txt"), "mine\n").unwrap();
+    std::fs::write(alpha.join("workflow/rules.lcl.txt"), "mine\n").unwrap();
     let before = tree(&alpha);
     let (plan, reply) = create(&desk.running, "Alpha");
     assert!(flag(&plan, "exists"), "the preview says the name is taken");

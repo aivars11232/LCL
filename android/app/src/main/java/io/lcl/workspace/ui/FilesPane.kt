@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import io.lcl.workspace.local.LocalDeletion
 import io.lcl.workspace.workspace.FileTree
 import io.lcl.workspace.workspace.ProjectInfo
+import io.lcl.workspace.workspace.TreeEntry
 import io.lcl.workspace.workspace.TreeRow
 import io.lcl.workspace.workspace.WorkspaceController
 import io.lcl.workspace.workspace.WorkspaceUi
@@ -205,7 +206,7 @@ internal fun ProjectTree(
                         Text("Readiness")
                     }
                 }
-                if (onDelete != null) {
+                if (onDelete != null && !row.virtual) {
                     TextButton(
                         onClick = { onDelete(entry.id) },
                         contentPadding = PaddingValues(horizontal = 6.dp),
@@ -244,6 +245,14 @@ internal fun FilesPane(
     val project = ui.project
     // A project on this phone works with no PC; a PC's needs the connection.
     val usable = project != null && (connected || project.local)
+    var byTopic by remember(project?.id) { mutableStateOf(false) }
+    var topicOpen by remember(project?.id) { mutableStateOf(setOf<String>()) }
+    var listedByTopic by
+        remember(project?.id) { mutableStateOf<Pair<List<String>, Boolean>?>(null) }
+    var topicRefresh by remember { mutableStateOf(0) }
+    LaunchedEffect(byTopic, project?.id, usable, ui.explorer, topicRefresh) {
+        if (byTopic && project != null && usable) listedByTopic = controller.topicFiles(project)
+    }
     Column(modifier.padding(8.dp)) {
         // The project, with the way back to the dashboard and the manual beside it.
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -361,7 +370,9 @@ internal fun FilesPane(
             IconAction(
                 "↻",
                 "Refresh",
-                { scope.launch { controller.refreshTree() } },
+                {
+                    if (byTopic) topicRefresh++ else scope.launch { controller.refreshTree() }
+                },
                 enabled = usable,
             )
             IconAction(
@@ -379,6 +390,14 @@ internal fun FilesPane(
                 enabled = usable,
             )
         }
+        if (usable) {
+            TextButton(
+                onClick = { byTopic = !byTopic },
+                modifier = Modifier.testTag("toggle_topics"),
+            ) {
+                Text(if (byTopic) "By folder" else "By topic")
+            }
+        }
         HorizontalDivider(color = LocalLclColors.current.line)
         if (ui.explorer.folders[""]?.entries.isNullOrEmpty()) {
             Text(
@@ -395,12 +414,51 @@ internal fun FilesPane(
         }
         val here = ui.documents.filter { it.project == ui.project?.id }
         ProjectTree(
-            rows = FileTree.rows(ui.explorer),
+            rows =
+                if (byTopic) {
+                    val paths = listedByTopic?.first.orEmpty()
+                    buildList {
+                        for ((topic, files) in
+                            controller.topics.grouped(paths, controller.topics::byPath)) {
+                            val id = "\u0000topic:${topic.id}"
+                            val folded = id !in topicOpen
+                            add(
+                                TreeRow(TreeEntry(id, true), 0, topic.label, folded, virtual = true)
+                            )
+                            if (!folded)
+                                files.forEach { path ->
+                                    add(
+                                        TreeRow(
+                                            TreeEntry(path, false),
+                                            1,
+                                            path.substringAfterLast('/'),
+                                            false,
+                                        )
+                                    )
+                                }
+                        }
+                        if (listedByTopic?.second == true) {
+                            add(
+                                TreeRow(
+                                    TreeEntry("\u0000topics-limited", false),
+                                    0,
+                                    "",
+                                    false,
+                                    note =
+                                        "The PC limited this file list. Use By folder to browse every folder.",
+                                )
+                            )
+                        }
+                    }
+                } else FileTree.rows(ui.explorer),
             active = ui.activeDocument?.takeIf { it.project == ui.project?.id }?.id,
             open = here.map { it.id }.toSet(),
             dirty = here.filter { it.dirty }.map { it.id }.toSet(),
             connected = connected,
-            onToggle = controller::toggleFolder,
+            onToggle = { id ->
+                if (byTopic) topicOpen = if (id in topicOpen) topicOpen - id else topicOpen + id
+                else controller.toggleFolder(id)
+            },
             onOpen = { id ->
                 controller.open(id)
                 onOpened()
@@ -421,6 +479,7 @@ internal fun FilesPane(
     }
     if (makingLocal) {
         NewLocalProjectDialog(
+            topics = controller.topics,
             onCreate = controller::createLocalProject,
             onDismiss = { makingLocal = false },
         )
@@ -459,6 +518,7 @@ internal fun FilesPane(
                         scope.launch {
                             try {
                                 controller.deleteLocal(plan)
+                                if (byTopic) topicRefresh++
                             } finally {
                                 deleting = false
                                 deletion = null
@@ -541,6 +601,7 @@ internal fun FilesPane(
         NewDocumentDialog(
             ui.defaultEnding,
             ui.roles,
+            controller.topics,
             preview = controller::previewScaffold,
             onCreate = { name, role, mode, digest, master ->
                 controller.create(name, role, mode, digest, master)

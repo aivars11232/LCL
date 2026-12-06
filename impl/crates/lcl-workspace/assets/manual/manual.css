@@ -42,3 +42,5 @@ mark { background: var(--hit); color: inherit; }
   #toc.open { display: block; }
   #content { padding: 8px 14px 48px; }
 }
+.catalog-topic { margin: 12px 0; }
+.catalog-topic > summary { cursor: pointer; font-weight: 600; }

@@ -8,6 +8,7 @@ import io.lcl.workspace.manual.BundledSamples
 import io.lcl.workspace.remote.Reply
 import io.lcl.workspace.remote.str
 import io.lcl.workspace.workspace.FileTree
+import io.lcl.workspace.workspace.ContentTopics
 import io.lcl.workspace.workspace.ProjectInfo
 import io.lcl.workspace.workspace.SyncChoice
 import io.lcl.workspace.workspace.SyncPlan
@@ -181,6 +182,9 @@ class LocalWorkspaceTest {
                 local = local,
                 io = Dispatchers.Unconfined,
                 now = { 42L },
+                topics = ContentTopics.parse(
+                    File(System.getProperty("lcl.manualAssets"), ContentTopics.ASSET).readText()
+                ),
                 readBundled = { "bundled: $it" },
             )
         backgroundScope.launch { workspace.messages.collect { said += it } }
@@ -282,13 +286,17 @@ class LocalWorkspaceTest {
         )
         assertEquals(
             "bundled: workflow/security.lcl",
-            local.read("Practice", "workflow/security.lcl").text,
+            local.read("Practice", "security/security.lcl").text,
         )
         val template = "templates/task.lcl"
         val text = workspace.previewBundled(template)!!
         assertFalse(workspace.createBundled("personal/task", template, "different preview"))
         assertTrue(workspace.createBundled("personal/task", template, text))
         runCurrent()
+        val topicPaths = workspace.topicFiles(workspace.ui.value.project!!)!!.first
+        assertTrue("security/security.lcl" in topicPaths)
+        assertEquals("security", workspace.topics.byName("ivory-workflow-02-security")?.id)
+        assertEquals("examples/double.lcl", BundledSamples.destination("examples/01/double.lcl", workspace.topics))
         val doc = workspace.ui.value.activeDocument!!
         assertEquals(text, doc.text)
         val plan = workspace.previewLocalDeletion("local:Practice", "personal")!!

@@ -77,6 +77,10 @@ class ManualSnapshotTest {
                 )
                 .toMap()
         assertTrue(pages.getValue("examples/").contains("(examples/01/double.lcl)"))
+        assertTrue(
+            pages.getValue("workflow/").contains("## Security & Privacy\n\n- [community.lcl]")
+        )
+        assertTrue(pages.getValue("workflow/").contains("(workflow/security.lcl)"))
         assertTrue(pages.getValue("solutions/README.md").contains("Solution files"))
         assertTrue(pages.getValue("examples/01/double.lcl").contains("TASK:"))
         assertTrue(pages.getValue("workflow/security.lcl").contains("SEC-01"))

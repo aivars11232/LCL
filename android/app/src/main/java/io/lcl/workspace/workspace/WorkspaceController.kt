@@ -72,6 +72,7 @@ class WorkspaceController(
     /** Where the phone's own files are read and written. */
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val now: () -> Long = { System.currentTimeMillis() / 1000 },
+    val topics: ContentTopics = ContentTopics(),
     private val readBundled: (String) -> String = { error("Bundled content is unavailable") },
 ) {
     private val _ui = MutableStateFlow(WorkspaceUi())
@@ -259,7 +260,12 @@ class WorkspaceController(
             try {
                 withContext(io) {
                     val files = BundledSamples.groups.filter { it in groups }.flatMap { it.paths }
-                    storage.create(name.trim(), files.associateWith(readBundled))
+                    storage.create(
+                        name.trim(),
+                        files.associate { path ->
+                            BundledSamples.destination(path, topics) to readBundled(path)
+                        },
+                    )
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -271,6 +277,37 @@ class WorkspaceController(
         selectProject(made.id)
         say("Created ${made.name} on this phone")
         return true
+    }
+
+    suspend fun topicFiles(project: ProjectInfo): Pair<List<String>, Boolean>? {
+        return if (project.local) {
+            val storage = storage() ?: return null
+            try {
+                withContext(io) { storage.documents(LocalProjects.nameOf(project.id)) to false }
+            } catch (e: LocalRefused) {
+                say(e.message ?: "Files could not be listed.")
+                null
+            }
+        } else {
+            val grouped = ask("topic_files", fields(project.id)) ?: return null
+            if (grouped.ok) {
+                val paths =
+                    grouped.obj.arr("paths").orEmpty().mapNotNull {
+                        (it as? JsonPrimitive)?.content
+                    }
+                return paths to (grouped.obj.bool("truncated") == true)
+            }
+            val reply =
+                if (grouped.status == 400 && grouped.error?.contains("unknown operation") == true)
+                    ask("tree", fields(project.id)) ?: return null
+                else grouped
+            if (!reply.ok) {
+                say(reply.error ?: "Files could not be listed.")
+                return null
+            }
+            entriesOf(reply).filterNot { it.directory }.map { it.id } to
+                (reply.obj.bool("truncated") == true)
+        }
     }
 
     suspend fun previewBundled(path: String): String? {

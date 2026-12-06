@@ -150,6 +150,7 @@ impl Session {
             // that answer's shape, parents before children, bounded as
             // that answer was. A current app never asks for it.
             "tree" => legacy_tree(asked),
+            "topic_files" => asked.call("GET", "/api/tree", &[("topics", "1".into())], ""),
             "settings" => asked.call("GET", "/api/settings", &[], ""),
             "open" => self.open(asked)?,
             "close" => self.close(asked)?,

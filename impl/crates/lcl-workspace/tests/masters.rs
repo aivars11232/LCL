@@ -295,18 +295,18 @@ fn project_preview_is_exactly_what_is_created() {
         paths,
         [
             "main.lcl",
-            "description/description.lcl",
-            "context/context.lcl",
-            "definitions/definitions.lcl",
-            "rules/rules.lcl",
-            "contracts/contracts.lcl",
-            "bindings/bindings.lcl",
-            "usage/usage.lcl",
-            "stop_conditions/stop_conditions.lcl",
+            "project_setup/description.lcl",
+            "project_setup/context.lcl",
+            "project_setup/definitions.lcl",
+            "workflow/rules.lcl",
+            "project_setup/contracts.lcl",
+            "project_setup/bindings.lcl",
+            "workflow/usage.lcl",
+            "workflow/stop_conditions.lcl",
             "tasks/task_001.lcl",
-            "checks/checks.lcl",
-            "data/data.lcl",
-            "output/output.lcl",
+            "quality/checks.lcl",
+            "project_setup/data.lcl",
+            "project_setup/output.lcl",
         ]
     );
     assert!(
@@ -335,13 +335,16 @@ fn project_creation_is_all_or_nothing_and_never_overwrites() {
         .project(engine(), Selection::Canonical(Mode::Guided), None, ".lcl")
         .unwrap();
     let existing = base.join("existing");
-    std::fs::create_dir_all(existing.join("rules")).unwrap();
-    std::fs::write(existing.join("rules/rules.lcl"), "mine\n").unwrap();
+    std::fs::create_dir_all(existing.join("workflow")).unwrap();
+    std::fs::write(existing.join("workflow/rules.lcl"), "mine\n").unwrap();
     let error = masters::create(&existing, &preview).unwrap_err();
-    assert!(error.contains("rules/rules.lcl already exists"), "{error}");
+    assert!(
+        error.contains("workflow/rules.lcl already exists"),
+        "{error}"
+    );
     assert_eq!(tree(&existing).len(), 1);
     assert_eq!(
-        std::fs::read_to_string(existing.join("rules/rules.lcl")).unwrap(),
+        std::fs::read_to_string(existing.join("workflow/rules.lcl")).unwrap(),
         "mine\n"
     );
     let blocked = base.join("blocked");

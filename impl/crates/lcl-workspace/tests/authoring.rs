@@ -806,6 +806,13 @@ fn the_manual_is_the_packaged_snapshot_and_nothing_else() {
         assert_eq!(text(file, "text"), on_disk, "{}", text(file, "name"));
     }
 
+    let linked = snapshot.get("linked").and_then(Json::as_array).unwrap();
+    let page = |name| linked.iter().find(|f| text(f, "name") == name).unwrap();
+    assert!(text(page("workflow/"), "text").contains("## Security & Privacy"));
+    assert!(text(page("workflow/"), "text").contains("(workflow/security.lcl)"));
+    assert!(text(page("examples/"), "text").contains("(examples/01/double.lcl)"));
+    assert!(text(page("examples/01/double.lcl"), "text").contains("TASK:"));
+
     // No route reaches past the packaged content.
     for escape in [
         "/manual/../Cargo.toml",

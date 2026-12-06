@@ -451,6 +451,34 @@ button.danger:hover:not(:disabled) {
   color: var(--ink-dim);
   font-size: 12px;
 }
+.topic-view {
+  align-self: flex-start;
+  margin: 4px 8px;
+}
+.tree li.topic-folder,
+.tree .topic-files li {
+  padding: 3px 4px;
+}
+.topic-folder details { width: 100%; }
+.topic-folder summary,
+.plan-topic > summary,
+.template-topic > summary { cursor: pointer; }
+.topic-files {
+  list-style: none;
+  padding: 0 0 0 14px;
+}
+.topic-files button {
+  text-align: left;
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.plan-topic > details {
+  margin-left: 12px;
+}
+.template-topic {
+  margin: 8px 0;
+}
 .tree li .fold {
   display: inline-block;
   width: 16px;

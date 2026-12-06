@@ -86,7 +86,7 @@ class LocalProjectsUiTest {
         // The workspace opens on it, usable with no PC.
         waitFor("project_where")
         assertTrue(textOf("project_where"), textOf("project_where").startsWith("On this phone"))
-        assertTrue(File(storage, "Offline/workflow/security.lcl").isFile)
+        assertTrue(File(storage, "Offline/security/security.lcl").isFile)
         rule.onNodeWithTag("new_folder").assertIsEnabled().performClick()
         rule.onNodeWithTag("new_folder_name").performTextInput("planning")
         rule.onNodeWithTag("create_folder").performClick()
@@ -145,6 +145,7 @@ class LocalProjectsUiTest {
         if (exists("files")) rule.onNodeWithTag("files").performClick()
         rule.onNodeWithTag("new_document").performClick()
         rule.onNodeWithTag("local_template_picker").performClick()
+        rule.onNodeWithTag("topic:workflow").performClick()
         rule.onNodeWithTag("bundled:workflow/rule_selection.lcl").performClick()
         waitFor("new_preview")
         rule.onNodeWithTag("new_name").performTextClearance()
@@ -159,7 +160,7 @@ class LocalProjectsUiTest {
         waitFor("confirm_local_deletion")
         rule.onNodeWithTag("confirm_local_deletion").performClick()
         rule.waitUntil("folder deleted", 10_000) { !File(storage, "Offline/planning").exists() }
-        assertTrue(File(storage, "Offline/workflow/security.lcl").isFile)
+        assertTrue(File(storage, "Offline/security/security.lcl").isFile)
         File(storage, "Offline").deleteRecursively()
     }
 }

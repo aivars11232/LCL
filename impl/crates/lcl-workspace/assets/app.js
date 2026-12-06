@@ -185,6 +185,9 @@ function carry(spans, edit) {
 /* --------------------------------------------------------------- state */
 
 const state = {
+  topics: [],
+  topicFiles: null,
+  openTopics: new Set(),
   session: null,
   /* The project explorer, one folder at a time: the children the server
    * listed for each folder asked for ("" is the root), and which folders are
@@ -215,6 +218,44 @@ const state = {
   /* The project whose readiness the sidebar shows; see refreshReadiness. */
   readiness: { entry: null, status: null, report: null, generation: 0 },
 };
+
+function topicByName(value) {
+  const name = value.replace(/^kind\.(?:part\.)?/, "").replace(/\.lcl(?:\.txt)?$/, "")
+    .replaceAll("-", "_").toLowerCase().replace(/^ivory_/, "")
+    .replace(/^workflow_(?:\d+_)?/, "").replace(/^task_\d+$/, "task");
+  return state.topics.find((topic) => topic.id === name || topic.names.includes(name));
+}
+
+function topicByPath(path) {
+  return path.split("/").reverse().map(topicByName).find(Boolean);
+}
+
+function byTopic(items, getTopic) {
+  const other = {id: "other", label: "Other files"};
+  const groups = new Map();
+  for (const item of items) {
+    const topic = getTopic(item) || other;
+    if (!groups.has(topic.id)) groups.set(topic.id, []);
+    groups.get(topic.id).push(item);
+  }
+  return [...state.topics, other].filter((topic) => groups.has(topic.id))
+    .map((topic) => [topic, groups.get(topic.id)]);
+}
+
+function addOption(parent, value, label) {
+  const option = el("option", "", label);
+  option.value = value;
+  parent.append(option);
+}
+
+function addTopicOptions(parent, items, getTopic, option) {
+  for (const [topic, choices] of byTopic(items, getTopic)) {
+    const group = el("optgroup");
+    group.label = topic.label;
+    for (const choice of choices) addOption(group, ...option(choice));
+    parent.append(group);
+  }
+}
 
 /* How a document came to be open, which is a different question from whether
  * it has unsaved edits (`dirty`).
@@ -460,6 +501,8 @@ function forgetFolder(id) {
 async function loadTree() {
   state.tree.children.clear();
   state.tree.expanded.clear();
+  state.topicFiles = null;
+  state.openTopics.clear();
   if (state.session && state.session.home) {
     renderTree();
     return;
@@ -497,12 +540,63 @@ async function refreshTree() {
         else throw e;
       }
     }
+    if (state.topicFiles) await refreshTopicFiles();
     renderTree();
   } catch (e) {
     toast(`Could not refresh the file tree: ${e.message}`, "bad");
   } finally {
     button.disabled = false;
   }
+}
+
+async function refreshTopicFiles() {
+  const session = state.session;
+  const listing = await api("GET", "/api/tree", { topics: 1 });
+  if (state.session === session && state.topicFiles) state.topicFiles = listing;
+}
+
+async function toggleTopicFiles() {
+  if (state.topicFiles) {
+    state.topicFiles = null;
+  } else {
+    state.topicFiles = {paths: []};
+    try {
+      await refreshTopicFiles();
+    } catch (e) {
+      state.topicFiles = null;
+      toast(`Could not group the files: ${e.message}`, "bad");
+    }
+  }
+  renderTree();
+}
+
+function renderTopicFiles(list) {
+  for (const [topic, paths] of byTopic(state.topicFiles.paths, topicByPath)) {
+    const row = el("li", "topic-folder");
+    const details = el("details");
+    details.open = state.openTopics.has(topic.id);
+    details.ontoggle = () => {
+      if (details.open) state.openTopics.add(topic.id);
+      else state.openTopics.delete(topic.id);
+    };
+    details.append(el("summary", "", topic.label));
+    const files = el("ul", "topic-files");
+    for (const path of paths) {
+      const name = path.split("/").pop();
+      const item = el("li");
+      const button = el("button", path === state.active ? "open" : "", name);
+      button.title = path;
+      button.type = "button";
+      button.onclick = () => openDocument(path);
+      item.append(button);
+      files.append(item);
+    }
+    details.append(files);
+    row.append(details);
+    list.append(row);
+  }
+  if (state.topicFiles.truncated)
+    list.append(el("li", "tree-note", "File list limited. Use By folder to browse every folder."));
 }
 
 /* Unfold every folder around a document, reading the ones this page has not
@@ -513,6 +607,7 @@ async function reveal(id, fresh = false) {
     if (fresh || !state.tree.children.has(folder)) await loadFolder(folder);
     if (folder) state.tree.expanded.add(folder);
   }
+  if (fresh && state.topicFiles) await refreshTopicFiles();
 }
 
 /* The open documents holding anything not yet kept on disk: edits, a save
@@ -630,7 +725,14 @@ function renderTree() {
   $("#sidebar-title").textContent = home ? "Projects" : "Project";
   for (const id of ["#act-new", "#act-new-folder"]) $(id).hidden = home;
   $("#act-home").hidden = home;
+  const topicButton = $("#act-topic-files");
+  topicButton.hidden = home;
+  topicButton.textContent = state.topicFiles ? "By folder" : "By topic";
   if (home) return;
+  if (state.topicFiles) {
+    renderTopicFiles(list);
+    return;
+  }
   /* One row of the tree takes Tab focus, the open document or else the first
    * document or folder shown; the arrow keys move between the rest. */
   const shown = [];
@@ -657,7 +759,8 @@ function renderTree() {
         const doc = state.docs.get(entry.id);
         if (dirty(doc)) item.append(el("span", "dot", "●"));
       }
-      item.append(document.createTextNode(entry.name || entry.id.split("/").pop()));
+      const topic = entry.directory && state.topics.find((group) => group.id === entry.id);
+      item.append(document.createTextNode(topic?.label || entry.name || entry.id.split("/").pop()));
       if (entry.kind) {
         const role = el(
           "span",
@@ -1532,7 +1635,7 @@ function newDocument(inside) {
   const folder = inside !== undefined ? inside : state.active ? parentOf(state.active) : "";
   /* The roles were read at start; the Masters are read while the dialog is
    * already open, and fill in its choices when they arrive. */
-  const kinds = [["", "Blank LCL file"]].concat(state.roles.roles.map((r) => [r.role, r.label]));
+  const kinds = state.roles.roles;
   let masters = [];
   let mastersArrived = () => {};
   /* The digest of the exact text shown in the preview. A file of a role is
@@ -1569,11 +1672,7 @@ function newDocument(inside) {
         const role = kind.value;
         from.disabled = !role;
         if (!role) return;
-        for (const [value, label] of startChoices(role, masters)) {
-          const option = el("option", "", label);
-          option.value = value;
-          from.append(option);
-        }
+        addStartOptions(from, role, masters);
       };
       let shown = 0;
       const show = async () => {
@@ -1607,7 +1706,7 @@ function newDocument(inside) {
         if (!$("#new-from") || $("#new-from") !== from) return;
         const chosen = from.value;
         refill();
-        if ([...from.children].some((o) => o.value === chosen)) from.value = chosen;
+        if ([...from.options].some((o) => o.value === chosen)) from.value = chosen;
       };
       kind.onchange = () => {
         refill();
@@ -1651,11 +1750,8 @@ function newDocumentFields(path, kinds) {
   kindLabel.htmlFor = "new-kind";
   const kind = el("select", "field");
   kind.id = "new-kind";
-  for (const [value, label] of kinds) {
-    const option = el("option", "", label);
-    option.value = value;
-    kind.append(option);
-  }
+  addOption(kind, "", "Blank LCL file");
+  addTopicOptions(kind, kinds, (role) => topicByName(role.role), (role) => [role.role, role.label]);
   const fromLabel = el("label", "", "Start from");
   fromLabel.htmlFor = "new-from";
   const from = el("select", "field");
@@ -1668,17 +1764,19 @@ function newDocumentFields(path, kinds) {
 
 /* What a file of `role` can start from: the default and the canonical
  * scaffold, each Guided or Minimal, and every valid Master of that role. */
-function startChoices(role, masters) {
-  return [
+function addStartOptions(select, role, masters) {
+  for (const [value, label] of [
     ["default:guided", "Default (Guided)"],
     ["default:minimal", "Default (Minimal)"],
     ["canonical:guided", "Canonical scaffold — Guided"],
     ["canonical:minimal", "Canonical scaffold — Minimal"],
-  ].concat(
-    masters
-      .filter((m) => (m.type || m.role) === role && m.valid)
-      .map((m) => [`master:${m.id}`, `Master: ${m.name}`]),
-  );
+  ]) addOption(select, value, label);
+  addTopicOptions(select, masters.filter((m) => (m.type || m.role) === role && m.valid),
+    masterTopic, (m) => [`master:${m.id}`, `Master: ${m.name}`]);
+}
+
+function masterTopic(master) {
+  return topicByName(master.id) || topicByName(master.type || master.role || "");
 }
 
 /* A blank document is the smallest thing the grammar accepts.
@@ -4128,6 +4226,7 @@ if (typeof window !== "undefined" && typeof window.addEventListener === "functio
 $("#act-new").onclick = () => newDocument();
 $("#act-new-folder").onclick = () => newFolder(state.active ? parentOf(state.active) : "");
 $("#act-refresh").onclick = refreshTree;
+$("#act-topic-files").onclick = toggleTopicFiles;
 $("#act-home").onclick = goHome;
 $("#act-new-project").onclick = newProject;
 $("#act-settings").onclick = openSettings;
@@ -4409,15 +4508,9 @@ async function newProject() {
         ["default:minimal", "Default (Minimal)"],
         ["canonical:guided", "Canonical — Guided"],
         ["canonical:minimal", "Canonical — Minimal"],
-      ].concat(
-        masters
-          .filter((m) => m.role === "kind.project" && m.valid)
-          .map((m) => [`master:${m.id}`, `Master: ${m.name}`]),
-      )) {
-        const option = el("option", "", label);
-        option.value = value;
-        from.append(option);
-      }
+      ]) addOption(from, value, label);
+      addTopicOptions(from, masters.filter((m) => m.role === "kind.project" && m.valid),
+        masterTopic, (m) => [`master:${m.id}`, `Master: ${m.name}`]);
       const files = el("div", "plan");
       files.id = "project-plan";
       let asked = 0;
@@ -4435,17 +4528,23 @@ async function newProject() {
           if (mine !== asked) return;
           files.replaceChildren();
           where.append(el("span", "", `Will be created as ${reply.path}`));
-          for (const file of reply.files) {
-            const box = el("details");
-            const origin =
-              file.origin.kind === "master"
-                ? `Master ${file.origin.master}`
-                : `canonical, ${file.origin.mode}`;
-            box.append(el("summary", "", `${file.path} — ${file.label} (${origin})`));
-            const pre = el("pre", "scaffold-preview");
-            showScaffold(pre, file);
-            box.append(pre);
-            files.append(box);
+          for (const [topic, entries] of byTopic(reply.files,
+            (file) => topicByPath(file.path) || topicByName(file.role || ""))) {
+            const group = el("details", "plan-topic");
+            group.append(el("summary", "", topic.label));
+            for (const file of entries) {
+              const box = el("details");
+              const origin =
+                file.origin.kind === "master"
+                  ? `Master ${file.origin.master}`
+                  : `canonical, ${file.origin.mode}`;
+              box.append(el("summary", "", `${file.path} — ${file.label} (${origin})`));
+              const pre = el("pre", "scaffold-preview");
+              showScaffold(pre, file);
+              box.append(pre);
+              group.append(box);
+            }
+            files.append(group);
           }
           if (reply.exists) {
             where.replaceChildren(
@@ -4705,13 +4804,9 @@ async function openTemplates() {
         const canonical = el("option", "", "Canonical scaffold");
         canonical.value = "";
         pick.append(canonical);
-        for (const m of listing.masters.filter(
+        addTopicOptions(pick, listing.masters.filter(
           (m) => (m.type || m.role) === role.role && m.valid,
-        )) {
-          const option = el("option", "", m.name);
-          option.value = m.id;
-          pick.append(option);
-        }
+        ), masterTopic, (m) => [m.id, m.name]);
         pick.value = (listing.defaults || {})[role.role] || "";
         pick.onchange = async () => {
           try {
@@ -4730,37 +4825,38 @@ async function openTemplates() {
         table.append(label, pick);
       }
       body.append(table);
-      const list = el("ul", "templates");
-      for (const m of listing.masters) {
-        const li = el("li", m.valid ? "" : "invalid");
-        li.append(
-          el("span", "name", `${m.name || m.id} (${m.id})`),
-          el("span", "role", m.role ? m.label || roleLabel(m.role) : "unreadable"),
-        );
-        if (!m.valid) li.append(el("span", "note warning", m.problem || "invalid"));
-        for (const [label, act] of [
-          ["Edit", () => editTemplate(m.id, "replace")],
-          ["Duplicate", () => editTemplate(m.id, "duplicate")],
-          ["Delete", () => deleteTemplate(m.id)],
-        ]) {
-          const b = el("button", "", label);
-          b.type = "button";
-          b.onclick = act;
-          li.append(b);
+      for (const [topic, masters] of byTopic(listing.masters, masterTopic)) {
+        const group = el("details", "template-topic");
+        group.append(el("summary", "", topic.label));
+        const list = el("ul", "templates");
+        for (const m of masters) {
+          const li = el("li", m.valid ? "" : "invalid");
+          li.append(
+            el("span", "name", `${m.name || m.id} (${m.id})`),
+            el("span", "role", m.role ? m.label || roleLabel(m.role) : "unreadable"),
+          );
+          if (!m.valid) li.append(el("span", "note warning", m.problem || "invalid"));
+          for (const [label, act] of [
+            ["Edit", () => editTemplate(m.id, "replace")],
+            ["Duplicate", () => editTemplate(m.id, "duplicate")],
+            ["Delete", () => deleteTemplate(m.id)],
+          ]) {
+            const b = el("button", "", label);
+            b.type = "button";
+            b.onclick = act;
+            li.append(b);
+          }
+          list.append(li);
         }
-        list.append(li);
+        group.append(list);
+        body.append(group);
       }
-      if (!listing.masters.length) list.append(el("li", "note", "No templates yet."));
-      body.append(list);
+      if (!listing.masters.length) body.append(el("p", "note", "No templates yet."));
       const newLabel = el("label", "", "New template for");
       const newRole = el("select", "field");
       newRole.id = "template-new-role";
       newLabel.htmlFor = newRole.id;
-      for (const role of all) {
-        const option = el("option", "", role.label);
-        option.value = role.role;
-        newRole.append(option);
-      }
+      addTopicOptions(newRole, all, (role) => topicByName(role.role), (role) => [role.role, role.label]);
       const create = el("button", "", "New template…");
       create.type = "button";
       create.onclick = () => editTemplate(null, "create", newRole.value);
@@ -4978,6 +5074,7 @@ function convertDocument(id) {
   render();
   try {
     await loadSession();
+    state.topics = await api("GET", "/topics.json");
     await loadFileSettings();
     /* How this launch chose its folder, when that is worth saying — such as
      * a chosen default workspace that no longer exists. */

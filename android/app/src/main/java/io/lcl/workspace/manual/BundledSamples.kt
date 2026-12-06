@@ -1,5 +1,6 @@
 package io.lcl.workspace.manual
 
+import io.lcl.workspace.workspace.ContentTopics
 import io.lcl.workspace.workspace.LclNames
 
 /** Source paths within the packaged manual. The starter selection runs without seed data files. */
@@ -55,6 +56,9 @@ object BundledSamples {
         )
     val groups = listOf(rules, templates, examples)
 
+    fun destination(path: String, topics: ContentTopics): String =
+        topics.byPath(path)?.let { "${it.id}/${path.substringAfterLast('/')}" } ?: path
+
     fun label(path: String): String =
         path.substringAfterLast('/').removeSuffix(".lcl").replace('_', ' ').replaceFirstChar {
             it.uppercase()
@@ -74,21 +78,43 @@ object BundledSamples {
                 }
             }
 
-        fun index(title: String, paths: List<String>) = buildString {
-            appendLine("# $title")
-            appendLine()
-            paths.forEach { path -> appendLine("- [${path.substringAfter('/')}]($path)") }
+        fun StringBuilder.links(paths: List<String>, namesOnly: Boolean = false) {
+            paths.forEach { path ->
+                val label =
+                    if (namesOnly) path.substringAfterLast('/') else path.substringAfter('/')
+                appendLine("- [$label]($path)")
+            }
         }
 
         val examples = documents("examples")
         val solutions = documents("solutions")
         val rules = documents("workflow")
+        val topics = ContentTopics.parse(read(ContentTopics.ASSET))
         return buildList {
-            add("examples/" to index("Examples", examples) + "\n" + index("Workflow rules", rules))
             add(
-                "solutions/README.md" to
-                    read("solutions/README.md") + "\n" + index("Solution files", solutions)
+                "examples/" to
+                    buildString {
+                        appendLine("# Examples\n\n- [Workflow rules](workflow/)\n\n## Examples\n")
+                        links(examples)
+                    }
             )
+            add(
+                "workflow/" to
+                    buildString {
+                        appendLine("# Workflow rules")
+                        for ((topic, paths) in topics.grouped(rules, topics::byPath)) {
+                            appendLine("\n## ${topic.label}\n")
+                            links(paths, namesOnly = true)
+                        }
+                    }
+            )
+            val solutionIndex = buildString {
+                appendLine(read("solutions/README.md"))
+                appendLine("\n## Solution files\n")
+                links(solutions)
+            }
+            add("solutions/README.md" to solutionIndex)
+            add("solutions/" to solutionIndex)
             (examples + solutions + rules).forEach { path ->
                 val fence = "~~~"
                 add(

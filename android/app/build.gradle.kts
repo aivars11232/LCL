@@ -49,6 +49,7 @@ val syncManual by
             include("*.lcl")
             into("templates")
         }
+        from(rootProject.file("../impl/crates/lcl-protocol/catalog/topics.json"))
         from(rootProject.file("../impl/crates/lcl-workspace/assets/manual")) {
             include("manual.html", "manual.js", "manual.css")
         }

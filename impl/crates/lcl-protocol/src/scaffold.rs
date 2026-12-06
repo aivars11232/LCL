@@ -172,7 +172,7 @@ pub struct DocumentType {
     pub label: &'static str,
     /// The part role its files declare.
     pub role: &'static str,
-    /// The folder and file stem the canonical project gives its file.
+    /// The fallback folder and file stem for a canonical project file.
     pub folder: &'static str,
     pub stem: &'static str,
     /// For a type narrower than its role, what its Guided guidance adds.
@@ -764,7 +764,7 @@ pub struct Plan {
 
 impl Plan {
     /// The project a person gets when no project Master is chosen: one file of
-    /// every document type, each in its own folder, listed in
+    /// every document type in its topic folder, listed in
     /// [`DOCUMENT_TYPES`] order, which is the order they are read in, and the
     /// entry `main` beside the folders. Every file name ends with `ending`,
     /// `.lcl` or `.lcl.txt`.
@@ -772,7 +772,11 @@ impl Plan {
         let parts = DOCUMENT_TYPES
             .iter()
             .map(|t| PlannedPart {
-                path: format!("{}/{}{ending}", t.folder, t.stem),
+                path: format!(
+                    "{}/{}{ending}",
+                    crate::topics::by_name(t.stem).map_or(t.folder, |group| group.id.as_str()),
+                    t.stem
+                ),
                 role: t.role.to_string(),
                 doc_type: t.id.to_string(),
                 required: true,

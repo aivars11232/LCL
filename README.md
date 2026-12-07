@@ -4,10 +4,13 @@ This repository holds the LCL language specification, its implementation, and
 the evidence that ties the two together. This note says which trees define the
 language and which are history.
 
-## Install LCL on Linux
+## Download and install LCL
 
-Follow the [Linux x86-64 install guide](users_manual/02_Installing_and_Running.md)
-to download LCL, open LCL Workspace, or run your first program in a terminal.
+- **Android 10 or later** · [Download LCL 1.0.5 APK](https://github.com/aivars11232/LCL/releases/download/v1.0.5/lcl-android-1.0.5-1000005.apk).
+  Open the downloaded file on your phone and follow the install prompts.
+  [Set up and pair your PC](android/README.md#setting-up-the-pc)
+- **Linux x86-64** · [Install guide](users_manual/02_Installing_and_Running.md).
+  Download LCL, open LCL Workspace, or run your first program in a terminal.
 
 ## Language authority
 

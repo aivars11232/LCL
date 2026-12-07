@@ -15,31 +15,23 @@
 * A terminal and a plain-text editor. Any editor works, as long as it saves
   UTF-8 text and lets you indent with **spaces, not tabs**. Chapter 4 explains
   why that matters.
-* The LCL release archive, `lcl-<version>-linux-x86_64.tar.gz`, from the
-  latest stable release on GitHub:
-  <https://github.com/aivars11232/LCL/releases/latest>. File names carry the
-  full version number (for LCL 1.0.0, the version this manual describes, that
-  is `lcl-1.0.0-linux-x86_64.tar.gz`), and LCL itself shows a release ending in
-  `.0` without that `.0` (LCL 0.5 is release 0.5.0). The release also lists the
-  archive's SHA-256 fingerprint, in `lcl-<version>-linux-x86_64.sha256`.
+* The LCL 1.0.5 Linux archive.
+  [Download `lcl-1.0.5-linux-x86_64.tar.gz`](https://github.com/aivars11232/LCL/releases/download/v1.0.5/lcl-1.0.5-linux-x86_64.tar.gz) ·
+  [Optional SHA-256 checksum](https://github.com/aivars11232/LCL/releases/download/v1.0.5/lcl-1.0.5-linux-x86_64.sha256)
 
-This manual describes LCL 1.0.0, the version of the *product*: the programs and the
-app. The language has versions of its own, Core 0.1.0 to 0.3.0, which the
-rest of this chapter names where they matter.
+LCL 1.0.5 is the product version. The language has versions of its own,
+Core 0.1.0 to 0.3.0.
 
 ## 2.2 Installing
 
-Unpack the archive and run its installer:
+Open a terminal in the folder containing the archive, usually `Downloads`,
+and paste these commands.
 
+```sh
+tar -xzf lcl-1.0.5-linux-x86_64.tar.gz &&
+  cd lcl-1.0.5-linux-x86_64 &&
+  ./install.sh
 ```
-$ mkdir lcl-install
-$ tar -xzf lcl-1.0.0-linux-x86_64.tar.gz -C lcl-install
-$ cd lcl-install/*/
-$ ./install.sh
-```
-
-The archive holds one folder, and `cd lcl-install/*/` goes into it whatever
-it is called.
 
 The installer needs no administrator rights and writes only under your home
 directory. It prints every path it touches. The important ones are:
@@ -50,15 +42,24 @@ directory. It prints every path it touches. The important ones are:
 | `~/.local/bin/lcl-workspace` | the browser-based editor and debugger |
 | `~/.local/share/lcl/LCL_Core_0.1.0` | the specification package for the language |
 
-If the installer says `~/.local/bin is not on your PATH`, add this line to
-your shell's start-up file (for example `~/.bashrc`) and open a new terminal:
+**To use the editor**, open **LCL Workspace** from your applications menu. It
+opens in your default browser. Choose **New project** to get started and follow
+[Chapter 19](19_Your_First_Multi_File_Project.md) to create and run a project.
 
-```
+**To use the terminal**, paste these lines in the same terminal to make `lcl`
+and its specification package available right away.
+
+```sh
 export PATH="$HOME/.local/bin:$PATH"
+export LCL_SPEC="$HOME/.local/share/lcl/LCL_Core_0.1.0"
 ```
 
-To remove everything later, run `./uninstall.sh` from the same directory. It
-keeps `~/.local/share/lcl/workspace`, because that folder holds your own work.
+If the installer printed different paths, use those in the two lines above.
+To make the settings available in future terminals, add both lines to your
+shell's start-up file, such as `~/.bashrc` for Bash.
+
+To uninstall later, run `./uninstall.sh` from the extracted archive folder.
+It keeps your work in `~/.local/share/lcl/workspace`.
 
 ## 2.3 The specification package
 
@@ -76,15 +77,14 @@ it, in one of three ways, and the first one found wins:
 3. in a project file, `lcl.project.json` (see
    [Chapter 14](14_Projects_and_Imports.md)).
 
-The easiest option is to add the `export LCL_SPEC=...` line to your shell's
-start-up file next to the `PATH` line. The rest of this manual assumes you
-have done so.
+The terminal examples below use the `PATH` and `LCL_SPEC` settings from
+section 2.2.
 
 Check that everything works:
 
 ```
 $ lcl version
-lcl 1.0.0
+lcl 1.0.5
 protocol lcl.engine/1
 language 0.1.0
 
@@ -101,8 +101,13 @@ yours shows exactly that value, you have the official Core 0.1.0 rules.
 
 ## 2.4 Your first check
 
-Make a folder for your course work, and in it create a file called
-`hello.lcl` containing exactly this:
+Create a folder for your course work and switch to it.
+
+```sh
+mkdir -p "$HOME/lcl-course" && cd "$HOME/lcl-course"
+```
+
+In that folder, save the following as `hello.lcl` in a plain-text editor.
 
 <!-- lcl: file=examples/02/hello.lcl expect=run:succeeded -->
 ```lcl
@@ -165,18 +170,22 @@ how far along those steps they go:
 | `lcl run` | 1–13 | Everything, including the actual work, the after-the-work checks and a final status. |
 | `lcl inspect` | 1–9 | Like `validate`, but also shows the imports, declarations and the planned order of execution. |
 
-Try them in order:
+From your course folder, paste these commands to check, validate and run
+`hello.lcl`.
 
+```sh
+lcl check hello.lcl &&
+  lcl validate hello.lcl &&
+  lcl run hello.lcl
 ```
-$ lcl check hello.lcl
+
+```text
 hello.lcl passed every stage through static_checking.
 This is a statement about canonical steps 1 to 5, and not about execution.
 
-$ lcl validate hello.lcl
 hello.lcl passed every stage through preflight.
 This is a statement about canonical steps 1 to 9, before any effect, and not about execution.
 
-$ lcl run hello.lcl
 status.succeeded
   VERIFY verify.greeting = TRUE (required)
   SUCCESS success.greeting ALL = TRUE
@@ -247,10 +256,12 @@ written task that failed, not a broken one.
 ## 2.8 The workspace editor
 
 `lcl-workspace` is a small editor and debugger that runs in your web browser.
-Open a folder with it:
+To open the course folder from your terminal, run the command below. If the
+browser does not open automatically, open the local address printed in the
+terminal.
 
-```
-$ lcl-workspace ~/lcl-course --open
+```sh
+lcl-workspace "$HOME/lcl-course" --open
 ```
 
 It serves only your own computer (address `127.0.0.1`), protects the page with

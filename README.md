@@ -4,6 +4,11 @@ This repository holds the LCL language specification, its implementation, and
 the evidence that ties the two together. This note says which trees define the
 language and which are history.
 
+## Install LCL on Linux
+
+Follow the [Linux x86-64 install guide](users_manual/02_Installing_and_Running.md)
+to download LCL, open LCL Workspace, or run your first program in a terminal.
+
 ## Language authority
 
 Only the packages under `canonical/` define LCL:

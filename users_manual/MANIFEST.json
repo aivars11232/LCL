@@ -2,7 +2,7 @@
   "format": 1,
   "manual": "LCL Users Manual",
   "version": "0.3.0",
-  "digest": "60e4386e77f0c8ffa48e582d9c182b30358fd992c50aa6e8318bbdbe07ee6b10",
+  "digest": "737072acca631adb86b79b75f4e8686beb759e94abe8df7241385e2bf814df08",
   "files": [
     {
       "name": "01_What_Is_LCL.md",
@@ -10,7 +10,7 @@
     },
     {
       "name": "02_Installing_and_Running.md",
-      "sha256": "ebb04dbd99b08347d843d417297b0aa38f3d2b4b74d5fe77d461afcbfd6dece8"
+      "sha256": "47e0191505f9ddce256ad8103b94a330e217df4bf9cb54d9fdbcb674f90e1a5a"
     },
     {
       "name": "03_Your_First_Program.md",

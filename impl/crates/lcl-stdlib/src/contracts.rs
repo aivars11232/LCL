@@ -324,7 +324,18 @@ fn default_value(default: Option<&Json>, ty: &str) -> Option<Value> {
 
 /// Whether a contract type string denotes identifiers rather than text.
 fn is_identifier_type(ty: &str) -> bool {
-    ty.split('|').all(|alternative| {
+    // The `|` inside `ENUM[ascending|descending]` separates its members, not
+    // two alternative types.
+    let mut depth = 0usize;
+    ty.split(|c| {
+        match c {
+            '[' | '(' => depth += 1,
+            ']' | ')' => depth = depth.saturating_sub(1),
+            _ => {}
+        }
+        c == '|' && depth == 0
+    })
+    .all(|alternative| {
         let alternative = alternative.trim();
         alternative.starts_with("ENUM[") || alternative.starts_with("qualified_identifier(")
     })

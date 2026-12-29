@@ -279,10 +279,18 @@ fn sort(
         }
     }
 
-    let descending = matches!(
-        parameters.get("direction"),
-        Some(Value::Identifier(direction)) if direction == "descending"
-    );
+    let descending = match parameters.get("direction") {
+        None | Some(Value::Missing) => false,
+        Some(Value::Identifier(direction)) if direction == "ascending" => false,
+        Some(Value::Identifier(direction)) if direction == "descending" => true,
+        Some(other) => {
+            return Resolution::failed(
+                RuntimeError::TypeMismatch,
+                "direction",
+                format!("core.sort direction is ascending or descending, not {other}"),
+            )
+        }
+    };
 
     // "descending reverses primary order but not original LIST source order
     // among equal-key members", so the sort stays stable in source order and

@@ -9,6 +9,7 @@ use lcl_remote::paths::{self, Paths};
 use lcl_remote::projects::{project_id, Projects, Specs};
 use lcl_remote::service::{self, Options, Service};
 use lcl_spec::json::Json;
+use lcl_spec::{errln as eprintln, out as print, outln as println, terminal};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
@@ -60,13 +61,14 @@ Everything is kept under ~/.config/lcl/remote and ~/.local/state/lcl/remote
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    match run(&args) {
+    let code = match run(&args) {
         Ok(()) => ExitCode::SUCCESS,
         Err(detail) => {
             eprintln!("lcl-remote: {detail}");
             ExitCode::FAILURE
         }
-    }
+    };
+    terminal::finish(code, 1)
 }
 
 fn run(args: &[String]) -> Result<(), String> {

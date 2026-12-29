@@ -514,9 +514,9 @@ Three new things appear here:
   `TYPE: ENUM` and the bare value `descending` or `ascending`.
 
   > **Tool note.** Writing the direction as a string
-  > (`TYPE: STRING`, `VALUE: "descending"`) is not rejected by the current
-  > tool, but it is ignored and the list comes out ascending. Always use the
-  > ENUM form shown here, and keep a VERIFY on the order.
+  > (`TYPE: STRING`, `VALUE: "descending"`) passes `lcl check`, and the run
+  > then fails with `error.type.mismatch`. Versions before 1.0.6 ignored the
+  > string and sorted ascending. Always use the ENUM form shown here.
 
 * **`core.group`** splits a list into groups that share the value of `key`.
   Its result is a list of objects, each with a `key` and the `items` in that

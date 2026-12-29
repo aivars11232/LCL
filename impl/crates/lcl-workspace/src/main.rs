@@ -10,6 +10,7 @@
 //! default is to print it and let the operator open it. `--open` asks for the
 //! other behaviour explicitly.
 
+use lcl_spec::{errln as eprintln, out as print, outln as println, terminal};
 use lcl_workspace::{Routes, Server, Workspace};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -68,13 +69,14 @@ kept in $XDG_CONFIG_HOME/lcl/workspace-settings.json, or
 
 fn main() -> ExitCode {
     let argv: Vec<String> = std::env::args().skip(1).collect();
-    match run(&argv) {
+    let code = match run(&argv) {
         Ok(()) => ExitCode::SUCCESS,
         Err(detail) => {
             eprintln!("lcl-workspace: {detail}");
             ExitCode::FAILURE
         }
-    }
+    };
+    terminal::finish(code, 1)
 }
 
 fn run(argv: &[String]) -> Result<(), String> {

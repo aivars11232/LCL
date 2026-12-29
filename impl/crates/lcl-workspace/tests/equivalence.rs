@@ -20,19 +20,22 @@ use std::process::Command;
 /// The `lcl` binary this workspace builds.
 ///
 /// Found from the test executable's own location rather than a fixed path, so
-/// it is right for whichever profile the suite is running under.
+/// it is right for whichever profile the suite is running under: the nearest
+/// directory above it that holds `lcl`, since Cargo versions differ in how deep
+/// they place a test.
 fn lcl_binary() -> PathBuf {
-    let mut path = std::env::current_exe().expect("the test executable has a path");
-    path.pop(); // deps
-    path.pop(); // debug or release
-    path.push("lcl");
-    assert!(
-        path.is_file(),
-        "the lcl binary is missing at {}. `cargo test --workspace --all-targets` \
-         builds it; a single-crate test run may not.",
-        path.display()
-    );
-    path
+    let test = std::env::current_exe().expect("the test executable has a path");
+    test.ancestors()
+        .skip(1)
+        .map(|directory| directory.join("lcl"))
+        .find(|path| path.is_file())
+        .unwrap_or_else(|| {
+            panic!(
+                "no lcl binary above {}. `cargo test --workspace --all-targets` \
+                 builds it; a single-crate test run may not.",
+                test.display()
+            )
+        })
 }
 
 /// Run `lcl <command> --machine` over one document, with nothing inherited.

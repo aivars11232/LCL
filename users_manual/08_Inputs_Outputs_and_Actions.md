@@ -48,10 +48,10 @@ $ lcl run --input 'input.name="Ada"' greet.lcl
 $ lcl run --input 'input.marks=[7, 9, 10]' report.lcl
 ```
 
-> **Tool note.** The current `lcl` does not warn when the ID after
-> `--input` matches no declared input. A misspelled ID is silently ignored
-> and the default is used. If a run seems to ignore your input, check the
-> spelling first.
+> **Tool note.** A misspelled ID after `--input` does not stop the run: the
+> default is used, and the report starts with a line such as
+> `input input.bugdet matches no declaration and was not read`. Versions
+> before 1.0.6 said nothing, so with an older `lcl` check the spelling first.
 
 ## 8.3 Actions
 

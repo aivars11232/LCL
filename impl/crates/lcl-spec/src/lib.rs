@@ -28,6 +28,7 @@
 pub mod anchor;
 pub mod json;
 pub mod sha256;
+pub mod terminal;
 
 pub use anchor::{TrustAnchor, APPROVED_PACKAGE};
 

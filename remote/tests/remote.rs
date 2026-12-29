@@ -2126,3 +2126,19 @@ fn a_device_cannot_switch_off_the_pause_before_an_effect() {
     assert_eq!(s(completion, "terminal_status"), "status.succeeded");
     assert!(folder.join("todo_backup.txt").is_file());
 }
+
+/// A reader that stops early, as `lcl-remote help | head -1` does, is not a
+/// failure and never a panic.
+#[test]
+fn a_reader_that_goes_away_is_not_a_failure() {
+    let mut child = std::process::Command::new(env!("CARGO_BIN_EXE_lcl-remote"))
+        .arg("--help")
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    drop(child.stdout.take());
+    let output = child.wait_with_output().unwrap();
+    assert!(output.status.success(), "{:?}", output.status);
+    assert_eq!(String::from_utf8_lossy(&output.stderr), "");
+}

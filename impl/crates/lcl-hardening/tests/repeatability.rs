@@ -11,6 +11,8 @@
 //! working directory the tool might have come to depend on, and an environment
 //! it might read.
 
+mod common;
+
 use lcl_hardening::{canonical_root, corpus, empty_provider, engine, unit};
 use lcl_protocol::Inputs;
 use lcl_runtime::MockHost;
@@ -18,17 +20,8 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 /// The `lcl` binary this test run built.
-///
-/// `CARGO_BIN_EXE_lcl` is only defined inside the binary's own package, so the
-/// path is derived from this test executable: `target/<profile>/deps/<test>`
-/// puts the binary two directories up.
 fn binary() -> PathBuf {
-    let mut path = std::env::current_exe().expect("the test executable has a path");
-    path.pop();
-    if path.ends_with("deps") {
-        path.pop();
-    }
-    path.join("lcl")
+    common::built().join("lcl")
 }
 
 fn example(name: &str) -> PathBuf {

@@ -16,6 +16,7 @@
 //! Exit status: 0 when the action completed, 1 when it was refused or failed
 //! (the state says why), 2 for a usage error.
 
+use lcl_spec::{errln as eprintln, outln as println, terminal};
 use lcl_update::check::{self, Context};
 use lcl_update::json::Object;
 use lcl_update::state::{self, State};
@@ -27,6 +28,10 @@ download [--json] | apply [--wait-pid PID] [--relaunch] | verify [--json] MANIFE
 published";
 
 fn main() -> ExitCode {
+    terminal::finish(run(), 1)
+}
+
+fn run() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let json = args.iter().any(|a| a == "--json");
     match args.first().map(String::as_str) {

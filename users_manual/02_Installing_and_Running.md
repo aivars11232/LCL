@@ -15,11 +15,11 @@
 * A terminal and a plain-text editor. Any editor works, as long as it saves
   UTF-8 text and lets you indent with **spaces, not tabs**. Chapter 4 explains
   why that matters.
-* The LCL 1.0.5 Linux archive.
-  [Download `lcl-1.0.5-linux-x86_64.tar.gz`](https://github.com/aivars11232/LCL/releases/download/v1.0.5/lcl-1.0.5-linux-x86_64.tar.gz) ·
-  [Optional SHA-256 checksum](https://github.com/aivars11232/LCL/releases/download/v1.0.5/lcl-1.0.5-linux-x86_64.sha256)
+* The LCL 1.0.6 Linux archive.
+  [Download `lcl-1.0.6-linux-x86_64.tar.gz`](https://github.com/aivars11232/LCL/releases/download/v1.0.6/lcl-1.0.6-linux-x86_64.tar.gz) ·
+  [Optional SHA-256 checksum](https://github.com/aivars11232/LCL/releases/download/v1.0.6/lcl-1.0.6-linux-x86_64.sha256)
 
-LCL 1.0.5 is the product version. The language has versions of its own,
+LCL 1.0.6 is the product version. The language has versions of its own,
 Core 0.1.0 to 0.3.0.
 
 ## 2.2 Installing
@@ -28,8 +28,8 @@ Open a terminal in the folder containing the archive, usually `Downloads`,
 and paste these commands.
 
 ```sh
-tar -xzf lcl-1.0.5-linux-x86_64.tar.gz &&
-  cd lcl-1.0.5-linux-x86_64 &&
+tar -xzf lcl-1.0.6-linux-x86_64.tar.gz &&
+  cd lcl-1.0.6-linux-x86_64 &&
   ./install.sh
 ```
 
@@ -84,7 +84,7 @@ Check that everything works:
 
 ```
 $ lcl version
-lcl 1.0.5
+lcl 1.0.6
 protocol lcl.engine/1
 language 0.1.0
 

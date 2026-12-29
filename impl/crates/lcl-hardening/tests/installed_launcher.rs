@@ -22,6 +22,9 @@
 //! Graphical confirmation is not claimed here. This is the dispatch, argument
 //! and browser-launch seam; a person seeing a window is a separate gate.
 
+mod common;
+
+use common::built;
 use std::io::{Read, Write};
 use std::net::TcpStream;
 use std::os::unix::process::CommandExt;
@@ -34,16 +37,6 @@ fn repository() -> PathBuf {
         .join("../../..")
         .canonicalize()
         .expect("the repository root is present")
-}
-
-/// The directory this test run's binaries were built into.
-fn built() -> PathBuf {
-    let mut path = std::env::current_exe().expect("the test executable has a path");
-    path.pop();
-    if path.ends_with("deps") {
-        path.pop();
-    }
-    path
 }
 
 /// One case at a time.

@@ -2,7 +2,7 @@
   "format": 1,
   "manual": "LCL Users Manual",
   "version": "0.3.0",
-  "digest": "737072acca631adb86b79b75f4e8686beb759e94abe8df7241385e2bf814df08",
+  "digest": "6bf5b16f0a9462f8043e1ac929847baf9a085b01622a507327faadace37737e0",
   "files": [
     {
       "name": "01_What_Is_LCL.md",
@@ -10,7 +10,7 @@
     },
     {
       "name": "02_Installing_and_Running.md",
-      "sha256": "47e0191505f9ddce256ad8103b94a330e217df4bf9cb54d9fdbcb674f90e1a5a"
+      "sha256": "e766f593a08211ad728bbeb6e1da57c684430b769ce108a247b0fa2a0dec3825"
     },
     {
       "name": "03_Your_First_Program.md",
@@ -34,7 +34,7 @@
     },
     {
       "name": "08_Inputs_Outputs_and_Actions.md",
-      "sha256": "50993b6d25c9a3ea609d3f1cf731faf769aa8ce4f93c5a4796e8b8b2e03eff79"
+      "sha256": "7e4571c4c13ba151ea2c8711b530fdf82d6c4ea075a6a8cf2bdda0a2e463e117"
     },
     {
       "name": "09_Checking_Results.md",
@@ -42,7 +42,7 @@
     },
     {
       "name": "10_Steps_Branches_and_Loops.md",
-      "sha256": "3b53afc5757639fe74f4a340c360b16ea3b94e7b18c4716e473dd045e32b7786"
+      "sha256": "7b9bb8162ef7cbf3e9a9f062b93f413080e13be9098f78df3fa27f01eae717a3"
     },
     {
       "name": "11_Files_Workspaces_and_Permissions.md",

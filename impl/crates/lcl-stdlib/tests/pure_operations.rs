@@ -290,6 +290,33 @@ fn descending_reverses_the_key_order() {
     assert_eq!(items(&execution, "action.sort"), vec!["3", "2", "1"]);
 }
 
+/// `diagnostic_triggers/error.type.mismatch`: "direction is outside
+/// ENUM[ascending|descending]." A STRING spelling a member is not that member,
+/// so it is refused rather than sorted in the default order.
+#[test]
+fn a_direction_outside_its_enum_is_a_type_mismatch() {
+    for (ty, value) in [
+        ("STRING", "\"descending\""),
+        ("STRING", "\"ascending\""),
+        ("BOOLEAN", "TRUE"),
+    ] {
+        let action = format!(
+            "ID: action.sort\nOPERATION: core.sort\nTARGET: REF(data.subject)\n\
+             PARAMETER:\n    NAME: direction\n    TYPE: {ty}\n    \
+             REQUIRED: FALSE\n    VALUE: {value}"
+        );
+        let execution = common::run(&common::task(
+            &common::data("data.subject", "LIST[INTEGER]", "[3, 1, 2]"),
+            &[&action],
+        ));
+        assert_eq!(
+            execution.primary().map(|d| d.id.to_string()).as_deref(),
+            Some("error.type.mismatch"),
+            "{ty} {value}"
+        );
+    }
+}
+
 /// SORT-01: trace actual runtime parameters, without substituting an evaluator.
 /// Bare ENUM is admitted when the operation supplies its exact domain
 /// (03_TYPES_AND_VALUES/05); named concrete enums also admit ordinary value

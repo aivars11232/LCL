@@ -193,6 +193,9 @@ pub struct InputRecord {
     pub value: Option<String>,
     /// Why no value was obtained, when none was.
     pub reason: Option<String>,
+    /// Whether the document declares this id. `None` when the document did not
+    /// get far enough to say. Data for an undeclared id was not read.
+    pub declared: Option<bool>,
 }
 
 impl InputRecord {
@@ -207,6 +210,7 @@ impl InputRecord {
             .with("value", Node::optional(self.value.clone()))
             .with("reason", Node::optional(self.reason.clone()))
             .with("accepted", Node::Bool(self.accepted()))
+            .with("declared", self.declared.map_or(Node::Null, Node::Bool))
             .into()
     }
 }

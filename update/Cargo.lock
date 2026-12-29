@@ -59,11 +59,11 @@ dependencies = [
 
 [[package]]
 name = "lcl-spec"
-version = "1.0.5"
+version = "1.0.6"
 
 [[package]]
 name = "lcl-update"
-version = "1.0.5"
+version = "1.0.6"
 dependencies = [
  "lcl-spec",
  "ring",

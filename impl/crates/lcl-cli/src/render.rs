@@ -32,6 +32,16 @@ pub fn report(report: &Report) -> String {
         return out;
     }
 
+    // `inspect` lists these with the structure instead.
+    if report.structure.is_none() {
+        for record in report.inputs.iter().filter(|r| r.declared == Some(false)) {
+            out.push_str(&format!(
+                "input {} matches no declaration and was not read\n",
+                record.id
+            ));
+        }
+    }
+
     for diagnostic in &report.diagnostics {
         out.push_str(&format!(
             "{}{}\n",

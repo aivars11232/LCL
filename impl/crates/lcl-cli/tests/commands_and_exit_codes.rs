@@ -330,3 +330,87 @@ fn help_documents_the_codes_the_tool_returns() {
         );
     }
 }
+
+/// A reader that stops early, as `lcl help | head -1` does, is ordinary use:
+/// it changes neither the verdict nor its exit code, and is never a panic.
+#[test]
+fn a_reader_that_goes_away_is_not_a_failure() {
+    let document = scratch("closed_output").join("doc.lcl");
+    write(&document, example("01_MINIMAL_TASK.lcl"));
+    let (document, spec) = (document.display().to_string(), spec());
+    for args in [
+        vec!["help"],
+        vec!["version"],
+        vec!["check", "--spec", &spec, &document],
+        vec!["run", "--machine", "--spec", &spec, &document],
+    ] {
+        let mut child = std::process::Command::new(common::binary())
+            .env_clear()
+            .args(&args)
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped())
+            .spawn()
+            .expect("the binary runs");
+        drop(child.stdout.take());
+        let output = child.wait_with_output().expect("the binary ends");
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert_eq!(output.status.code(), Some(SUCCESS), "{args:?}: {stderr}");
+        assert_eq!(stderr, "", "{args:?}");
+    }
+}
+
+/// Output that could not be written is reported, never passed off as success.
+#[test]
+fn output_that_cannot_be_written_is_an_environment_error() {
+    let Ok(full) = std::fs::OpenOptions::new().write(true).open("/dev/full") else {
+        return;
+    };
+    let output = std::process::Command::new(common::binary())
+        .env_clear()
+        .arg("version")
+        .stdout(full)
+        .output()
+        .expect("the binary runs");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(output.status.code(), Some(ENVIRONMENT), "{stderr}");
+    assert!(stderr.contains("cannot write the output"), "{stderr}");
+}
+
+/// A misspelled `--input` supplies nothing, so the run says so instead of
+/// quietly using the default.
+#[test]
+fn an_input_no_declaration_matches_is_named_in_the_report() {
+    let document = scratch("undeclared_input").join("doc.lcl");
+    write(&document, example("01_MINIMAL_TASK.lcl"));
+    let (document, spec) = (document.display().to_string(), spec());
+    for command in ["run", "inspect"] {
+        let args = [
+            command,
+            "--spec",
+            &spec,
+            "--input",
+            "input.typo=3",
+            &document,
+        ];
+        let run = lcl(&args);
+        assert_eq!(run.code, SUCCESS, "{}", run.stdout);
+        assert_eq!(
+            run.stdout
+                .matches("input.typo matches no declaration and was not read")
+                .count(),
+            1,
+            "{command}: {}",
+            run.stdout
+        );
+    }
+    let run = lcl(&[
+        "run",
+        "--machine",
+        "--spec",
+        &spec,
+        "--input",
+        "input.typo=3",
+        &document,
+    ]);
+    assert!(run.stdout.contains("\"declared\": false"), "{}", run.stdout);
+}

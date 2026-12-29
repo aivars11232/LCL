@@ -46,6 +46,7 @@ use lcl_project::{Cache, CacheError, Lock, Project};
 use lcl_protocol::json::{Node, Object};
 use lcl_protocol::{Engine, Engines, Inputs, Report};
 use lcl_resolver::SourceId;
+use lcl_spec::{errln as eprintln, out as print, outln as println, terminal};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -59,7 +60,7 @@ fn main() -> ExitCode {
             failure.code
         }
     };
-    ExitCode::from(code as u8)
+    terminal::finish(ExitCode::from(code as u8), exit::ENVIRONMENT as u8)
 }
 
 /// Anything that stops a command before it can produce a report.

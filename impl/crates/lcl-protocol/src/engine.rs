@@ -847,6 +847,9 @@ impl Engine {
             }
         };
         report.reached = Reached::Preflight;
+        for record in &mut report.inputs {
+            record.declared = Some(!planned.unused_invocation_data().contains(&record.id));
+        }
         report.diagnostics = planned
             .diagnostics()
             .iter()
@@ -1015,6 +1018,7 @@ impl Engine {
                         expression: None,
                         value: Some(value.to_string()),
                         reason: None,
+                        declared: None,
                     });
                     invocation = invocation.with(id.clone(), value.clone());
                 }
@@ -1027,6 +1031,7 @@ impl Engine {
                             expression: Some(text.clone()),
                             value: None,
                             reason: Some(format!("not one LCL expression: {error}")),
+                            declared: None,
                         },
                         Ok(expression) if contains_reference(&expression) => InputRecord {
                             id: id.clone(),
@@ -1037,6 +1042,7 @@ impl Engine {
                                  to; write the value itself"
                                     .to_string(),
                             ),
+                            declared: None,
                         },
                         Ok(expression) => {
                             let source = SourceId::new(format!("<input {id}>"));
@@ -1054,6 +1060,7 @@ impl Engine {
                                         expression: Some(text.clone()),
                                         value: Some(rendered),
                                         reason: None,
+                                        declared: None,
                                     }
                                 }
                                 None => InputRecord {
@@ -1063,6 +1070,7 @@ impl Engine {
                                     reason: Some(
                                         "the expression resolves to no material value".to_string(),
                                     ),
+                                    declared: None,
                                 },
                             }
                         }

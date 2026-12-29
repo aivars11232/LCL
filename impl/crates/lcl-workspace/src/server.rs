@@ -29,6 +29,7 @@
 //! call and never letting two runs share mutable state.
 
 use crate::http::{EventStream, Request, RequestError, Response};
+use lcl_spec::errln as eprintln;
 use std::io::BufReader;
 use std::net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicUsize, Ordering};

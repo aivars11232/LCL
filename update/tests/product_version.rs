@@ -127,3 +127,18 @@ fn the_android_version_code_follows_from_the_version_and_is_past_every_published
         assert_eq!(version_code_of(bad), None, "{bad}");
     }
 }
+
+/// A reader that stops early is not a failure and never a panic.
+#[test]
+fn a_reader_that_goes_away_is_not_a_failure() {
+    let mut child = std::process::Command::new(env!("CARGO_BIN_EXE_lcl-update"))
+        .arg("version")
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    drop(child.stdout.take());
+    let output = child.wait_with_output().unwrap();
+    assert!(output.status.success(), "{:?}", output.status);
+    assert_eq!(String::from_utf8_lossy(&output.stderr), "");
+}

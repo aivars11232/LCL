@@ -115,6 +115,12 @@ class Node {
   replaceChildren(...children) {
     this.children = children;
   }
+  /// A select's options, those inside its groups included, as in the DOM.
+  get options() {
+    return this.children.flatMap((child) =>
+      child.tagName === "optgroup" ? child.options : child.tagName === "option" ? [child] : [],
+    );
+  }
   querySelector(selector) {
     for (const child of this.children) {
       if (selector.split(", ").includes(child.tagName)) return child;

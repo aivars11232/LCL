@@ -17,6 +17,8 @@
 //! LCL against task-decomposed LCL, on semantics, diagnostics, outputs,
 //! evidence and repeatability.
 
+mod common;
+
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -29,12 +31,7 @@ fn repository() -> PathBuf {
 }
 
 fn binary() -> PathBuf {
-    let mut path = std::env::current_exe().expect("the test executable has a path");
-    path.pop();
-    if path.ends_with("deps") {
-        path.pop();
-    }
-    path.join("lcl")
+    common::built().join("lcl")
 }
 
 /// A private workspace for one application, emptied before each run.

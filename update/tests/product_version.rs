@@ -64,10 +64,12 @@ fn every_part_of_a_release_carries_one_product_version() {
     );
     assert_eq!(cargo_version("remote/Cargo.toml"), product, "lcl-remote");
     assert_eq!(cargo_version("update/Cargo.toml"), product, "lcl-update");
-    assert_eq!(
-        gradle_default("lclVersionName"),
-        product,
-        "Android versionName"
+    // The Android build has no version of its own: it reads impl/Cargo.toml.
+    let gradle = read("android/app/build.gradle.kts");
+    assert!(
+        gradle.contains(r#"gradleProperty("lclVersionName").orElse(productVersion).get()"#)
+            && gradle.contains(r#"projectDirectory.file("../impl/Cargo.toml")"#),
+        "Android versionName no longer comes from impl/Cargo.toml"
     );
     // Strict MAJOR.MINOR.PATCH, which every published updater parses.
     let parsed = lcl_update::version::Version::parse(product).expect("a product version");
@@ -101,11 +103,14 @@ fn the_android_version_code_follows_from_the_version_and_is_past_every_published
     let code = version_code_of(lcl_update::PRODUCT_VERSION).expect("a code follows");
     assert!(code > 9001, "versionCode {code}");
     // And it grows with the version, so a later release always installs.
-    assert!(
-        version_code_of("1.0.1") > Some(code)
-            && version_code_of("1.1.0") > Some(code)
-            && version_code_of("2.0.0") > Some(code)
-    );
+    let now = lcl_update::version::Version::parse(lcl_update::PRODUCT_VERSION).unwrap();
+    for later in [
+        format!("{}.{}.{}", now.major, now.minor, now.patch + 1),
+        format!("{}.{}.0", now.major, now.minor + 1),
+        format!("{}.0.0", now.major + 1),
+    ] {
+        assert!(version_code_of(&later) > Some(code), "{later}");
+    }
     // The boundary of a part: 0.5.999 and 0.6.0 are neighbours, never equal.
     assert_eq!(version_code_of("0.5.999"), Some(5999));
     assert_eq!(version_code_of("0.6.0"), Some(6000));

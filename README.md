@@ -12,6 +12,13 @@ language and which are history.
 - **Linux x86-64** · [Install guide](users_manual/02_Installing_and_Running.md).
   Download LCL, open LCL Workspace, or run your first program in a terminal.
 
+## Try it: beta testing
+
+**[Test one LCL rule with your coding agent](beta_testing/README.md)**, a short
+worked example on a throwaway project. You give an agent one rule and one task,
+then check whether it kept the rule. Share your result in the
+[beta-testing discussion](https://github.com/aivars11232/LCL/discussions/2).
+
 ## Language authority
 
 Only the packages under `canonical/` define LCL:
@@ -40,6 +47,8 @@ language authority, and nothing in the implementation reads them:
 - `LCL_Core_0_1_Final_SHA256.txt`, `LCL_Core_0_1_Final_VALIDATION.json` and
   `LCL_Core_0_1_Final_VALIDATION(1).txt` describe 126-file ZIP and TAR candidate
   archives whose bytes are not present. They validate neither tree.
+  **Their `PASS` results do not apply to the current release**:
+  [what these files are and why](LCL_Core_0_1_Final_VALIDATION_README.md).
 - `LC language structure tree.txt` and
   `LC_Language_Word_and_Symbol_Audit_v0.1.txt` are supporting research and
   source material.
@@ -48,6 +57,7 @@ language authority, and nothing in the implementation reads them:
 
 - `impl/` is the Rust implementation. It consumes `canonical/` and never writes
   to it.
+- `beta_testing/` holds the worked example for beta testers.
 - `apps/` holds example LCL projects, and `packaging/` holds the installer and
   release scripts.
 - `android/` is LCL for Android, a native app that works on a paired PC's

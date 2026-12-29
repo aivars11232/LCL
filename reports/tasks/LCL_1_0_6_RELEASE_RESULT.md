@@ -89,7 +89,8 @@ two manual ways were not tried.
 
 - No review by another vendor's model (AI-01) and no human review (READ-06).
 - No beta stage before the release (REL-02): the project has no beta channel.
-- No emulator, phone or installed-app check of 1.0.6.
+- No test on an emulator. After the release the owner installed 1.0.6 on their
+  phone and reported that all works fine.
 - No licence check (REL-03): no dependency was added or changed in this release.
 - `SECURITY.md` (SEC-04) and a code of conduct (COM-01) are still missing.
 - Known limits in the manual are unchanged, among them how a `FORBID` compares

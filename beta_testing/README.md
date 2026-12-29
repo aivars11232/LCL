@@ -14,7 +14,7 @@ agent, so you check the result yourself in step 5.
 ## 1. What you need
 
 - A Linux x86-64 computer and a terminal running Bash or Zsh.
-- LCL 1.0.5 or newer. Follow
+- LCL 1.0.6 or newer. Follow
   [Installing](../users_manual/02_Installing_and_Running.md#22-installing).
 - A coding agent that can read and edit files in a folder.
 
@@ -26,7 +26,7 @@ export LCL_SPEC="$HOME/.local/share/lcl/LCL_Core_0.1.0"
 lcl --version
 ```
 
-It should print `lcl 1.0.5` or a newer version.
+It should print `lcl 1.0.6` or a newer version.
 
 ## 2. Create the throwaway project
 

@@ -57,12 +57,16 @@ language authority, and nothing in the implementation reads them:
 
 - `impl/` is the Rust implementation. It consumes `canonical/` and never writes
   to it.
+- `users_manual/` is the user manual, from installing LCL to a finished project.
 - `beta_testing/` holds the worked example for beta testers.
 - `apps/` holds example LCL projects, and `packaging/` holds the installer and
   release scripts.
 - `android/` is LCL for Android, a native app that works on a paired PC's
   projects through that PC's engine, and `remote/` is `lcl-remote`, the PC
   service it pairs with. See `android/README.md`.
+- `update/` is `lcl-update`, which finds, verifies and installs new releases.
+- `workflow/` is a library of workflow rules written in LCL.
+  See `workflow/README.md`.
 - `releases/` holds built artifacts. Candidates under `releases/candidates/` are
   evidence of the source state recorded in each one's provenance, not of the
   current tree.

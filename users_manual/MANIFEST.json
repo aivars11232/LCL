@@ -2,7 +2,7 @@
   "format": 1,
   "manual": "LCL Users Manual",
   "version": "0.3.0",
-  "digest": "6bf5b16f0a9462f8043e1ac929847baf9a085b01622a507327faadace37737e0",
+  "digest": "1539846b24a13e206ca709f0ba86ab7735ac50c97ef98b1ee59ada0d64db6522",
   "files": [
     {
       "name": "01_What_Is_LCL.md",
@@ -70,7 +70,7 @@
     },
     {
       "name": "17_Tools_Reference.md",
-      "sha256": "fc2233275b8e93594406b0b104bf8b48b59220c43a348251b622d2e36cfa9d4f"
+      "sha256": "f62321f8fd99797f9d89aba52acefc211711e8cbb4940c9dabd6676e48909f5d"
     },
     {
       "name": "18_Starting_Files_From_Templates.md",

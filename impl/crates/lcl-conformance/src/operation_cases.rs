@@ -507,12 +507,11 @@ fn defaults(spec: &SpecPackage, operation: &str) -> Vec<ExecutedCase> {
         .unwrap()
     {
         let default = canonical_default(row.get("default").unwrap()).map(|value| {
-            if row
-                .get("type")
-                .and_then(Json::as_str)
-                .unwrap()
-                .starts_with("qualified_identifier(")
-            {
+            // The default of an ENUM is one of its members, which a document
+            // writes as a bare identifier: 03_TYPES_AND_VALUES/05 refuses the
+            // STRING spelling there.
+            let ty = row.get("type").and_then(Json::as_str).unwrap();
+            if ty.starts_with("qualified_identifier(") || ty.starts_with("ENUM[") {
                 if let Value::Text(text) = value {
                     return Value::Identifier(text);
                 }

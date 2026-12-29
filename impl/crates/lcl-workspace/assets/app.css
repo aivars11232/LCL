@@ -459,10 +459,14 @@ button.danger:hover:not(:disabled) {
 .tree .topic-files li {
   padding: 3px 4px;
 }
-.topic-folder details { width: 100%; }
+.topic-folder details {
+  width: 100%;
+}
 .topic-folder summary,
 .plan-topic > summary,
-.template-topic > summary { cursor: pointer; }
+.template-topic > summary {
+  cursor: pointer;
+}
 .topic-files {
   list-style: none;
   padding: 0 0 0 14px;

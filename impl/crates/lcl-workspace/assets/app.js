@@ -220,9 +220,14 @@ const state = {
 };
 
 function topicByName(value) {
-  const name = value.replace(/^kind\.(?:part\.)?/, "").replace(/\.lcl(?:\.txt)?$/, "")
-    .replaceAll("-", "_").toLowerCase().replace(/^ivory_/, "")
-    .replace(/^workflow_(?:\d+_)?/, "").replace(/^task_\d+$/, "task");
+  const name = value
+    .replace(/^kind\.(?:part\.)?/, "")
+    .replace(/\.lcl(?:\.txt)?$/, "")
+    .replaceAll("-", "_")
+    .toLowerCase()
+    .replace(/^ivory_/, "")
+    .replace(/^workflow_(?:\d+_)?/, "")
+    .replace(/^task_\d+$/, "task");
   return state.topics.find((topic) => topic.id === name || topic.names.includes(name));
 }
 
@@ -231,14 +236,15 @@ function topicByPath(path) {
 }
 
 function byTopic(items, getTopic) {
-  const other = {id: "other", label: "Other files"};
+  const other = { id: "other", label: "Other files" };
   const groups = new Map();
   for (const item of items) {
     const topic = getTopic(item) || other;
     if (!groups.has(topic.id)) groups.set(topic.id, []);
     groups.get(topic.id).push(item);
   }
-  return [...state.topics, other].filter((topic) => groups.has(topic.id))
+  return [...state.topics, other]
+    .filter((topic) => groups.has(topic.id))
     .map((topic) => [topic, groups.get(topic.id)]);
 }
 
@@ -559,7 +565,7 @@ async function toggleTopicFiles() {
   if (state.topicFiles) {
     state.topicFiles = null;
   } else {
-    state.topicFiles = {paths: []};
+    state.topicFiles = { paths: [] };
     try {
       await refreshTopicFiles();
     } catch (e) {
@@ -1751,7 +1757,12 @@ function newDocumentFields(path, kinds) {
   const kind = el("select", "field");
   kind.id = "new-kind";
   addOption(kind, "", "Blank LCL file");
-  addTopicOptions(kind, kinds, (role) => topicByName(role.role), (role) => [role.role, role.label]);
+  addTopicOptions(
+    kind,
+    kinds,
+    (role) => topicByName(role.role),
+    (role) => [role.role, role.label],
+  );
   const fromLabel = el("label", "", "Start from");
   fromLabel.htmlFor = "new-from";
   const from = el("select", "field");
@@ -1770,9 +1781,14 @@ function addStartOptions(select, role, masters) {
     ["default:minimal", "Default (Minimal)"],
     ["canonical:guided", "Canonical scaffold — Guided"],
     ["canonical:minimal", "Canonical scaffold — Minimal"],
-  ]) addOption(select, value, label);
-  addTopicOptions(select, masters.filter((m) => (m.type || m.role) === role && m.valid),
-    masterTopic, (m) => [`master:${m.id}`, `Master: ${m.name}`]);
+  ])
+    addOption(select, value, label);
+  addTopicOptions(
+    select,
+    masters.filter((m) => (m.type || m.role) === role && m.valid),
+    masterTopic,
+    (m) => [`master:${m.id}`, `Master: ${m.name}`],
+  );
 }
 
 function masterTopic(master) {
@@ -4508,9 +4524,14 @@ async function newProject() {
         ["default:minimal", "Default (Minimal)"],
         ["canonical:guided", "Canonical — Guided"],
         ["canonical:minimal", "Canonical — Minimal"],
-      ]) addOption(from, value, label);
-      addTopicOptions(from, masters.filter((m) => m.role === "kind.project" && m.valid),
-        masterTopic, (m) => [`master:${m.id}`, `Master: ${m.name}`]);
+      ])
+        addOption(from, value, label);
+      addTopicOptions(
+        from,
+        masters.filter((m) => m.role === "kind.project" && m.valid),
+        masterTopic,
+        (m) => [`master:${m.id}`, `Master: ${m.name}`],
+      );
       const files = el("div", "plan");
       files.id = "project-plan";
       let asked = 0;
@@ -4528,8 +4549,10 @@ async function newProject() {
           if (mine !== asked) return;
           files.replaceChildren();
           where.append(el("span", "", `Will be created as ${reply.path}`));
-          for (const [topic, entries] of byTopic(reply.files,
-            (file) => topicByPath(file.path) || topicByName(file.role || ""))) {
+          for (const [topic, entries] of byTopic(
+            reply.files,
+            (file) => topicByPath(file.path) || topicByName(file.role || ""),
+          )) {
             const group = el("details", "plan-topic");
             group.append(el("summary", "", topic.label));
             for (const file of entries) {
@@ -4804,9 +4827,12 @@ async function openTemplates() {
         const canonical = el("option", "", "Canonical scaffold");
         canonical.value = "";
         pick.append(canonical);
-        addTopicOptions(pick, listing.masters.filter(
-          (m) => (m.type || m.role) === role.role && m.valid,
-        ), masterTopic, (m) => [m.id, m.name]);
+        addTopicOptions(
+          pick,
+          listing.masters.filter((m) => (m.type || m.role) === role.role && m.valid),
+          masterTopic,
+          (m) => [m.id, m.name],
+        );
         pick.value = (listing.defaults || {})[role.role] || "";
         pick.onchange = async () => {
           try {
@@ -4856,7 +4882,12 @@ async function openTemplates() {
       const newRole = el("select", "field");
       newRole.id = "template-new-role";
       newLabel.htmlFor = newRole.id;
-      addTopicOptions(newRole, all, (role) => topicByName(role.role), (role) => [role.role, role.label]);
+      addTopicOptions(
+        newRole,
+        all,
+        (role) => topicByName(role.role),
+        (role) => [role.role, role.label],
+      );
       const create = el("button", "", "New template…");
       create.type = "button";
       create.onclick = () => editTemplate(null, "create", newRole.value);

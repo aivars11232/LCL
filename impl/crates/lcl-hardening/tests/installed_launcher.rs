@@ -308,9 +308,11 @@ impl Drop for Launched {
         // killing the script on its own leaves a server behind holding a
         // socket and a few hundred megabytes. `launch` puts the script into a
         // new process group, which makes the whole tree addressable at once.
+        // Without the `--`, procps' kill reads a group such as -19999 as -1,
+        // which is every process this user may signal.
         let group = self.child.id();
         let _ = Command::new("kill")
-            .args(["-TERM", &format!("-{group}")])
+            .args(["-TERM", "--", &format!("-{group}")])
             .stdout(Stdio::null())
             .stderr(Stdio::null())
             .status();

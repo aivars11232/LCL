@@ -6,7 +6,7 @@ language and which are history.
 
 ## Download and install LCL
 
-- **Android 10 or later** · [Download LCL 1.0.5 APK](https://github.com/aivars11232/LCL/releases/download/v1.0.5/lcl-android-1.0.5-1000005.apk).
+- **Android 10 or later** · [Download LCL 1.0.6 APK](https://github.com/aivars11232/LCL/releases/download/v1.0.6/lcl-android-1.0.6-1000006.apk).
   Open the downloaded file on your phone and follow the install prompts.
   [Set up and pair your PC](android/README.md#setting-up-the-pc)
 - **Linux x86-64** · [Install guide](users_manual/02_Installing_and_Running.md).

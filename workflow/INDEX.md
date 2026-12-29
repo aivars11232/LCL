@@ -2,9 +2,9 @@
 
 Repository: [aivars11232/LCL](https://github.com/aivars11232/LCL).
 
-All 50 entries below remain **planned, not adopted**. Evidence describes what
+All 51 entries below remain **planned, not adopted**. Evidence describes what
 an adopting project would have to provide. Follow each link to the full rule
-wording and its rationale. There are 49 terms and one list constant, `SEL-02`.
+wording and its rationale. There are 50 terms and one list constant, `SEL-02`.
 
 For rule discovery and indexing, start with [SEL-12 through SEL-15](#rule-discovery-and-indexing).
 For triggers that become applicable during a task, see
@@ -99,9 +99,9 @@ Trigger: `selection.trigger_fixes`.
 | [FIX-04](fixes.lcl#L32) | `fixes.bug_report_template` | Require steps, expected result, actual result, screenshot or recording, and system information; manual completeness check. | Adds a fixed bug-report evidence format. |
 | [FIX-05](fixes.lcl#L38) | `fixes.rollback_plan` | Write release rollback steps and try them once on a fresh copy; manually check the linked release record. | Adds release rollback evidence; it remains in the supplied fixes category. |
 
-## 5. Testing: 4 entries
+## 5. Testing: 5 entries
 
-Source: [workflow.testing](testing.lcl), specification version `1.0.0`.
+Source: [workflow.testing](testing.lcl), specification version `1.1.0`.
 Trigger: `selection.trigger_testing`.
 
 | Entry | Definition ID | Requirement and proposed evidence | Existing Ivory relationship |
@@ -110,6 +110,7 @@ Trigger: `selection.trigger_testing`.
 | [TEST-02](testing.lcl#L20) | `testing.ci_on_every_push` | Run the single check command on every push and block merging on failure; automatic CI evidence. | Adds a CI requirement to `ivory-checks/CHECK-06`. |
 | [TEST-03](testing.lcl#L26) | `testing.measured_performance_targets` | Automatically compare speed and memory benchmarks with the declared targets in the check command. | Adds measured performance acceptance; preserve `ivory-resources/RES-02` workload limits. |
 | [TEST-04](testing.lcl#L32) | `testing.basic_accessibility_checks` | Check keyboard access, larger scaling and contrast; manual release checklist evidence. | Extends preservation in `ivory-rules/RULE-06` and honest UI evidence in `ivory-checks/CHECK-07`. |
+| [TEST-05](testing.lcl#L38) | `testing.cloud_machine_for_tests` | Run tests on a Claude cloud machine where possible; build and sign releases on the owner's PC, and keep keys there. Manually record the cloud run, its commit and the reason for any test run on the PC. | Preserves `ivory-resources/RES-02` workload limits. |
 
 ## 6. Readability: 6 entries
 

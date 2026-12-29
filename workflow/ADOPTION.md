@@ -101,6 +101,12 @@ workaround or new runtime behavior is introduced by this import.
 | D-004: Existing workflow | Document overlaps with the existing Ivory categories and clauses. Keep the installed templates, reading order, existing project copies and prior installation evidence unchanged. |
 | D-005: Validation approach | Reuse the installed native CLI with this checkout's authoritative Core 0.1.0 package. Check source equality, index coverage, links, hashes and native imports. No application rebuild is needed for this library/documentation change. |
 
+Later decision, `2026-12-29`:
+
+| Decision | Recorded outcome |
+| --- | --- |
+| D-006: Tests on a cloud machine | The owner ruled: "Run the tests that can run on a Claude cloud machine there, not on my PC. Keep building and signing the release on my PC. Also add this as a rule to the LCL workflow rules". Added as `testing.cloud_machine_for_tests` (`TEST-05`) in `workflow.testing`, now version `1.1.0`. The owner applies it to this repository from this date. The other entries keep their status. |
+
 The planning coverage included the project's existing core constraints, the
 proposed security and AI-process concerns, readability for folder structure
 and terminology, testing for LCL-source validation, and community for public

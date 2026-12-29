@@ -4,12 +4,12 @@ LCL:
 SPECIFICATION:
     ID: workflow.testing
     NAME: "Workflow rules: Testing"
-    VERSION: "1.0.0"
+    VERSION: "1.1.0"
     KIND: kind.library
     DESCRIPTION: "Planned additions to the general AI build workflow, listed on 2026-11-26. Status: planned, not adopted. A rule here takes effect only when a project adopts it in its own rules and records the ruling in its decisions log. Each rule is a kind.term: its MEANING is the rule, its DESCRIPTION gives the reason and how adoption is checked."
 
 COMMENT:
-    CONTENT: "Testing: 4 rules, TEST-01 to TEST-04. Import with IMPORT and a NAMESPACE of your choice, then refer to a rule as REF(<namespace>.testing.<rule>)."
+    CONTENT: "Testing: 5 rules, TEST-01 to TEST-05. Import with IMPORT and a NAMESPACE of your choice, then refer to a rule as REF(<namespace>.testing.<rule>)."
 
 DEFINE:
     ID: testing.tests_written_from_targets_first
@@ -34,3 +34,9 @@ DEFINE:
     KIND: kind.term
     MEANING: "The interface works by keyboard, at larger scaling and with enough contrast."
     DESCRIPTION: "TEST-04. Why: Some users cannot use a mouse or small text, and these problems are cheap to fix early. Check (manual): The release checklist includes a keyboard, scaling and contrast pass."
+
+DEFINE:
+    ID: testing.cloud_machine_for_tests
+    KIND: kind.term
+    MEANING: "Every test that can run on a Claude cloud machine runs there, not on the owner's PC. Building and signing a release stay on the owner's PC, and no signing key or password goes to a cloud machine."
+    DESCRIPTION: "TEST-05. Why: Test suites slow down the owner's PC, while signing needs keys that must not leave it. Check (manual): The task record names the cloud run and the commit it tested, and gives a reason for each test that ran on the PC."

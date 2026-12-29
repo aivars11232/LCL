@@ -3,8 +3,8 @@
 Repository: [aivars11232/LCL](https://github.com/aivars11232/LCL).
 
 This directory catalogs eight workflow libraries. Rule selection was updated
-in place to `1.2.0` using the supplied revision. The catalog contains 50
-entries, including 49 `kind.term` definitions and one `kind.constant`. The
+in place to `1.2.0` using the supplied revision. The catalog contains 51
+entries, including 50 `kind.term` definitions and one `kind.constant`. The
 libraries retain their **planned, not adopted** status. See [ADOPTION.md](ADOPTION.md)
 for the original import and its approval.
 
@@ -29,11 +29,11 @@ sets into every agent session.
 | 2 | [Security](security.lcl) | 6 | Always on, alongside the project's core rules. |
 | 3 | [AI process](ai_process.lcl) | 3 | Always on, alongside the project's core rules. |
 | 4 | [Fixes](fixes.lcl) | 5 | Fixes a bug, a failing check or a reported issue. |
-| 5 | [Testing](testing.lcl) | 4 | Adds or changes code, tests, the check command or CI. |
+| 5 | [Testing](testing.lcl) | 5 | Adds or changes code, tests, the check command or CI. |
 | 6 | [Readability](readability.lcl) | 6 | Adds or changes code, interfaces, folder structure or project terms. |
 | 7 | [Release and maintenance](release.lcl) | 5 | Is a release step, or changes packaging, versions, the changelog, licences or install, update and uninstall steps. |
 | 8 | [Community and privacy](community.lcl) | 2 | Touches public project files, issues or labels, or anything that collects or sends user data. |
-| | **Total** | **50** | |
+| | **Total** | **51** | |
 
 The project's core rules are existing project-owned instructions. The
 [selection procedure](rule_selection.lcl) calls for checking written
@@ -43,7 +43,8 @@ each selected set before its requirements apply to an action.
 ## LCL representation and limits
 
 All eight files declare LCL Core `0.1.0` and `KIND: kind.library`. The selector's
-specification version is `1.2.0`. The other specification versions are `1.0.0`.
+specification version is `1.2.0` and the testing library's is `1.1.0`. The other
+specification versions are `1.0.0`.
 These versions must be kept distinct from the LCL application version and from
 Core `0.3.0` workflow Masters.
 
